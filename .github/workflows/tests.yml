@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   onboard:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -29,7 +29,7 @@ jobs:
         run: python -W error -m unittest discover -s scripts/onboard/tests -t .
 
   skill_router:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +43,7 @@ jobs:
         run: python -W error -m unittest discover -s scripts/skill_router/tests -t scripts
 
   changelog:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

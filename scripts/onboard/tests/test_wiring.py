@@ -74,6 +74,20 @@ class SettingsWiringTests(unittest.TestCase):
         self.assertTrue(ignored(".claude/settings.local.json"))
 
 
+class CiRunnerTests(unittest.TestCase):
+    """A floating `-latest` runner moves under us: ubuntu-latest became 26.04, which has no Python 3.9 (YD-10 WU1b)."""
+
+    def test_every_job_runs_on_a_pinned_runner(self):
+        workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+        self.assertTrue(workflows)
+        for path in workflows:
+            runners = re.findall(r"^\s*runs-on:\s*(\S+)", path.read_text(encoding="utf-8"), re.M)
+            self.assertTrue(runners, path.name)
+            for runner in runners:
+                with self.subTest(path.name, runner=runner):
+                    self.assertFalse(runner.endswith("-latest"), "%s: pin %s to a versioned image" % (path.name, runner))
+
+
 class SentinelTests(unittest.TestCase):
     @template_only
     def test_committed_sentinel_names_yab(self):
