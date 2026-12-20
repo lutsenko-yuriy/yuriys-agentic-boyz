@@ -5,9 +5,11 @@ template's README. Both are checked statically, over every tracked test file.
 """
 
 import ast
+import subprocess
 import unittest
 
 from scripts.onboard import onboard
+from scripts.onboard.tests import ROOT
 
 # Built from pieces, like PH in scripts/sync/tests/fixtures.py: this file must not hold a literal placeholder.
 PH = "{{ISSUE_" + "PREFIX}}"
@@ -56,6 +58,14 @@ def readme_findings(source):
     return found
 
 
+def tracked_test_files():
+    """Tracked `.py` files under any `tests/` directory, as repo-relative paths (fixtures.py included)."""
+    out = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "-z"], check=True, capture_output=True, text=True
+    ).stdout
+    return sorted(p for p in out.split("\0") if p.endswith(".py") and "/tests/" in "/" + p)
+
+
 class PlaceholderFindingsTest(unittest.TestCase):
     def test_flags_a_known_placeholder_in_a_scanned_path(self):
         self.assertEqual(placeholder_findings(SCANNED, "x = '%s'" % PH), [PH])
@@ -100,6 +110,27 @@ class ReadmeFindingsTest(unittest.TestCase):
 
     def test_ignores_a_readme_on_a_temporary_root(self):
         self.assertEqual(readme_findings(_undecorated("root")), [])
+
+
+class RepoGuardsTest(unittest.TestCase):
+    def test_the_tracked_test_file_list_is_not_empty(self):
+        self.assertTrue(tracked_test_files())
+
+    def test_no_test_file_holds_a_placeholder_apply_would_render(self):
+        found = {}
+        for rel in tracked_test_files():
+            hits = placeholder_findings(rel, (ROOT / rel).read_text(encoding="utf-8"))
+            if hits:
+                found[rel] = sorted(set(hits))
+        self.assertEqual(found, {})
+
+    def test_no_test_file_reads_the_repo_readme_outside_template_only(self):
+        found = {}
+        for rel in tracked_test_files():
+            lines = readme_findings((ROOT / rel).read_text(encoding="utf-8"))
+            if lines:
+                found[rel] = lines
+        self.assertEqual(found, {})
 
 
 if __name__ == "__main__":
