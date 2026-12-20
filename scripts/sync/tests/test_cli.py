@@ -194,6 +194,12 @@ class DiffTests(Case):
         _, out, _ = run_cli(root, "diff", "--base", "dev-sync-1")
         self.assertEqual(out["files"][0]["project_values"], ["ask Demo about ZZ-12"])
 
+    def test_diff_of_an_unknown_tag_is_an_error(self):
+        self.up.release("dev-sync-1", {"skills/a.md": BODY})
+        code, _, err = run_cli(self.adopter({}), "diff", "--base", "dev-sync-9")
+        self.assertEqual(code, 3)
+        self.assertIn("dev-sync-9", err)
+
     def test_diff_skips_never_sync_files(self):
         self.up.release("dev-sync-1", {"README.md": "r\n"})
         root = self.adopter({"README.md": "mine\n"})

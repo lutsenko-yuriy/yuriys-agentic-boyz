@@ -106,6 +106,12 @@ class ConfigTests(unittest.TestCase):
         cfg = ys.load_sync_config({"never_sync": ["extra/"]})
         self.assertIn("extra/", cfg["never_sync"])
 
+    def test_glossary_is_never_synced_by_default(self):
+        self.assertIn("docs/GLOSSARY.md", ys.load_sync_config(None)["never_sync"])
+
+    def test_analytics_catalogue_is_never_synced_by_default(self):
+        self.assertIn("docs/ANALYTICS_EVENTS.md", ys.load_sync_config(None)["never_sync"])
+
     def test_ai_resolve_defaults_to_empty(self):
         self.assertEqual(ys.load_sync_config({})["ai_resolve"], [])
 
@@ -138,6 +144,10 @@ class UpstreamUrlTests(unittest.TestCase):
 
     def test_git_url_is_kept(self):
         self.assertEqual(ys.upstream_url("git@host:o/r.git", "/x"), "git@host:o/r.git")
+
+    def test_value_that_looks_like_a_git_option_is_rejected(self):
+        with self.assertRaises(ys.SyncError):
+            ys.upstream_url("--upload-pack=x", "/x")
 
     def test_relative_path_resolves_against_the_root(self):
         self.assertEqual(ys.upstream_url("../yab", "/work/proj"), "/work/yab")

@@ -48,7 +48,8 @@ REF_NS = "refs/yab-sync/"
 DEFAULT_NEVER_SYNC = [
     "skill_router.toml", "README.md", "LICENSE", ".yab-template", ".mcp.json", ".yab-synced",
     "docs/CHANGELOG.md", "docs/BACKLOG.md", "docs/PRODUCT_SPEC.md", "docs/ARCHITECTURE.md", "docs/TECH_STACK.md",
-    "docs/CODE_STYLE.md", "docs/CONSTRAINTS.md", "docs/experiments/README.md",
+    "docs/CODE_STYLE.md", "docs/CONSTRAINTS.md", "docs/GLOSSARY.md", "docs/ANALYTICS_EVENTS.md",
+    "docs/experiments/README.md",
     "docs/knowledge/checkups/LEDGER.md", "docs/knowledge/notes/BOOKMARKS.md", "docs/knowledge/notes/INDEX.md",
 ]
 NETWORK_TIMEOUT = 120
@@ -186,6 +187,8 @@ def parse_marker(text: str) -> Optional[Dict[str, str]]:
 
 def upstream_url(value: str, root: str) -> str:
     """A GitHub owner/repo slug becomes its https URL, a git URL stays, a local path resolves against the root."""
+    if value.startswith("-"):
+        raise SyncError("upstream %r looks like a git option" % value)
     if "://" in value or re.match(r"^[\w.-]+@[\w.-]+:", value):
         return value
     if re.match(r"^[\w][\w.-]*/[\w.-]+$", value) and not os.path.exists(os.path.join(root, value)):
@@ -504,6 +507,8 @@ def _merge_into(root: Path, rel: str, ours: bytes, base: bytes, theirs: bytes, e
 def cmd_diff(root: Path, base_name: str) -> Dict[str, Any]:
     cfg = load_config(root)
     url = _upstream(root, None)
+    if base_name not in [t["tag"] for t in remote_tags(root, url)]:
+        raise SyncError("upstream has no sync tag %s" % base_name)
     fetch_tags(root, url, [base_name])
     values = project_values(root)
     base = Tag(root, base_name, values)
