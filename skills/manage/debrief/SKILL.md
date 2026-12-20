@@ -109,6 +109,13 @@ PR title: `meta: debrief {{ISSUE_PREFIX}}-XX — <short summary>`. Include the P
 
 Confirm: knowledge base updated at `docs/knowledge/notes/{{ISSUE_PREFIX}}-XX.md`, list any workflow/skill files changed (or "no file changes").
 
+**YAB hint.** Print these two lines after the report, only when step 5 applied a change to a workflow or skill file that is not on the never-sync list (`skills/shared/project-config.md`, Sync), `.yab-template` does not exist (this is not YAB itself), and `[sync].hints` in `skill_router.toml` is not `false`:
+
+> This change can be proposed to YAB with `/propose-yab`.
+> Tell me if you do not want to see this hint again.
+
+The hint never asks a question and never blocks: do not wait for an answer and do not run `/propose-yab` unprompted. If the user says they do not want the hint, only on an explicit request like that, set `hints = false` under `[sync]` in `skill_router.toml` and say so. Nothing else turns it off, and silence leaves it on.
+
 ---
 
 ## Constraints
