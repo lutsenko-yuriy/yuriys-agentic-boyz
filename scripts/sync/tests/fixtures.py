@@ -49,6 +49,8 @@ class Upstream:
         return git(self.root, "rev-parse", "HEAD").strip()
 
 
+# A placeholder `apply` would render. Split so the literal never sits in this tree: a synced copy is rendered too.
+PH = "{{ISSUE_" + "PREFIX}}"
 ADOPTER_TOML = '[providers]\npm = "github"\n\n[project]\nname = "Demo"\nissue_prefix = "ZZ"\n'
 
 

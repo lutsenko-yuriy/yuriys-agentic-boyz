@@ -736,6 +736,7 @@ class SyncYabTest(unittest.TestCase):
     def test_registered_in_agents(self):
         self.assertIn("| skills/manage/sync-yab/SKILL.md |", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
 
+    @template_only
     def test_registered_in_readme(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertRegex(readme, r"`manage` \([^)]*sync-yab")
@@ -855,6 +856,7 @@ class ProposeYabTest(unittest.TestCase):
     def test_registered_in_agents(self):
         self.assertIn("| skills/manage/propose-yab/SKILL.md |", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
 
+    @template_only
     def test_registered_in_readme(self):
         self.assertRegex((ROOT / "README.md").read_text(encoding="utf-8"), r"`manage` \([^)]*propose-yab")
 

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from scripts.onboard.tests.test_onboard import needs_toml
-from scripts.sync.tests.fixtures import Upstream, git, make_adopter, run_cli, write
+from scripts.sync.tests.fixtures import PH, Upstream, git, make_adopter, run_cli, write
 
 BODY = "one\ntwo\nthree\nfour\nfive\nsix\nseven\n"
 
@@ -118,25 +118,25 @@ class FileOutcomeTests(MergeCase):
 
 class RenderingTests(MergeCase):
     def test_placeholder_only_difference_is_not_a_change(self):
-        self.up.release("dev-sync-1", {"skills/a.md": "prefix {{ISSUE_PREFIX}}\n"})
-        self.up.release("dev-sync-2", {"skills/a.md": "prefix {{ISSUE_PREFIX}}\n"})
+        self.up.release("dev-sync-1", {"skills/a.md": "prefix " + PH + "\n"})
+        self.up.release("dev-sync-2", {"skills/a.md": "prefix " + PH + "\n"})
         self.adopter({"skills/a.md": "prefix ZZ\n"})
         _, out, _ = self.merge()
         self.assertEqual((out["updated"], out["conflicts"]), ([], []))
 
     def test_upstream_change_arrives_rendered_with_the_project_values(self):
-        self.up.release("dev-sync-1", {"skills/a.md": "prefix {{ISSUE_PREFIX}}\n"})
-        self.up.release("dev-sync-2", {"skills/a.md": "prefix {{ISSUE_PREFIX}} v2\n"})
+        self.up.release("dev-sync-1", {"skills/a.md": "prefix " + PH + "\n"})
+        self.up.release("dev-sync-2", {"skills/a.md": "prefix " + PH + " v2\n"})
         self.adopter({"skills/a.md": "prefix ZZ\n"})
         self.merge()
         self.assertEqual(self.read("skills/a.md"), b"prefix ZZ v2\n")
 
     def test_files_apply_does_not_render_are_compared_as_they_are(self):
-        self.up.release("dev-sync-1", {"docs/knowledge/notes/x.md": "{{ISSUE_PREFIX}}\n"})
-        self.up.release("dev-sync-2", {"docs/knowledge/notes/x.md": "{{ISSUE_PREFIX}} v2\n"})
-        self.adopter({"docs/knowledge/notes/x.md": "{{ISSUE_PREFIX}}\n"})
+        self.up.release("dev-sync-1", {"docs/knowledge/notes/x.md": PH + "\n"})
+        self.up.release("dev-sync-2", {"docs/knowledge/notes/x.md": PH + " v2\n"})
+        self.adopter({"docs/knowledge/notes/x.md": PH + "\n"})
         self.merge()
-        self.assertEqual(self.read("docs/knowledge/notes/x.md"), b"{{ISSUE_PREFIX}} v2\n")
+        self.assertEqual(self.read("docs/knowledge/notes/x.md"), (PH + " v2\n").encode())
 
 
 class ModeAndBinaryTests(MergeCase):
