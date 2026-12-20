@@ -7,7 +7,7 @@ from pathlib import Path
 
 from scripts.onboard.tests.test_onboard import YAB_ORIGIN, YAB_SENTINEL, needs_toml
 from scripts.sync import yab_sync
-from scripts.sync.tests.fixtures import Upstream, git, make_adopter, run_cli, write
+from scripts.sync.tests.fixtures import PH, Upstream, git, make_adopter, run_cli, write
 
 REPO = Path(__file__).resolve().parents[3]
 BODY = "one\ntwo\nthree\nfour\n"
@@ -90,7 +90,7 @@ class InferBaseTests(Case):
         self.assertTrue(out["no_match"])
 
     def test_placeholders_are_rendered_before_scoring(self):
-        self.up.release("dev-sync-1", {"skills/a.md": "{{ISSUE_PREFIX}}\n"})
+        self.up.release("dev-sync-1", {"skills/a.md": PH + "\n"})
         root = self.adopter({"skills/a.md": "ZZ\n"})
         _, out, _ = run_cli(root, "infer-base")
         self.assertEqual(out["ranking"][0]["tag"], "dev-sync-1")
@@ -177,7 +177,7 @@ class DiffTests(Case):
         self.assertIn("-three\n+THREE\n", out["files"][0]["diff"])
 
     def test_diff_compares_against_the_rendered_base(self):
-        self.up.release("dev-sync-1", {"skills/a.md": "{{ISSUE_PREFIX}}\n"})
+        self.up.release("dev-sync-1", {"skills/a.md": PH + "\n"})
         root = self.adopter({"skills/a.md": "ZZ\n"})
         _, out, _ = run_cli(root, "diff", "--base", "dev-sync-1")
         self.assertEqual(out["files"], [])
