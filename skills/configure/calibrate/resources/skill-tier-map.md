@@ -2,7 +2,7 @@
 |---|---|---|
 | THOROUGH | ARCHITECTURAL | `plan`, `calibrate` |
 | THOROUGH | TACTICAL | `audit` |
-| FOCUSED | ARCHITECTURAL | `review`, `analyze`, `experiment`, `skill-creator`, `onboard`, `sync-yab` |
+| FOCUSED | ARCHITECTURAL | `review`, `analyze`, `experiment`, `skill-creator`, `onboard`, `sync-yab`, `propose-yab` |
 | FOCUSED | TACTICAL | `implement`, `prepare-release` |
 | RAPID | TACTICAL | `ship` |
 | RAPID | MECHANICAL | `summarize`, `style` |
