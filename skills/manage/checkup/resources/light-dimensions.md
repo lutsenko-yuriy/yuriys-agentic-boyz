@@ -1,6 +1,6 @@
 # Light-tier dimensions
 
-Due the 1st of every calendar month, tracked as "not yet done this month" — see [ADR-0001](../../../../docs/knowledge/decisions/ADR-0001-two-tier-periodic-code-quality-checkup.md). Walk these five in order.
+Due the 1st of every calendar month, tracked as "not yet done this month" — see [ADR-0001](../../../../docs/knowledge/decisions/ADR-0001-two-tier-periodic-code-quality-checkup.md). Walk these five in order, then print the YAB status line below.
 
 ## 1. Unused functionality
 
@@ -34,3 +34,7 @@ Read `[tools].feature_flags` in `skill_router.toml`; how to read it is defined o
 - **Otherwise:** audit the project's feature flags/kill-switches (in the named tool, if one is recorded). For each one: still needed? how old? assign or verify a review-by date; flag stale kill-switches for removal. Skip this dimension if the project has no feature-flag mechanism.
 
 *Grounding: feature-flag audit practice — an explicit per-flag expiration/review-by date, because stale flags compound ([Statsig](https://www.statsig.com/perspectives/tips-for-unused-feature-flag-clean-up) · [FlagShark](https://flagshark.com/blog/feature-flag-lifecycle-creation-cleanup-5-stages/)).*
+
+## YAB status line
+
+After the five dimensions, print one line from `<py> scripts/sync/yab_sync.py status` (`<py>` is the Python 3.11+ interpreter from `CLAUDE.local.md`; the helper exits 2 on an older one). It is a status line, not a dimension: no findings, no ledger row, no write-up block. When it reports the project behind, add "run `/sync-yab`". Print nothing if the helper prints nothing (the template itself); an unreachable upstream is just that line, not a failure.

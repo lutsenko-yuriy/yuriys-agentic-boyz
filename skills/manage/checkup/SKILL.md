@@ -29,7 +29,7 @@ If both tiers are due (or both are forced across the conversation), run them one
 
 ### 2. Walk the tier's dimensions
 
-Read `resources/light-dimensions.md` (light tier, 5 dimensions) or `resources/heavy-dimensions.md` (heavy tier, 4 dimensions). Work through each dimension in order, applying its heuristic to the current codebase.
+Read `resources/light-dimensions.md` (light tier, 5 dimensions) or `resources/heavy-dimensions.md` (heavy tier, 4 dimensions). Work through each dimension in order, applying its heuristic to the current codebase. The light tier ends with the YAB status line described in `light-dimensions.md`.
 
 ### 3. Handle each finding
 

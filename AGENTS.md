@@ -41,6 +41,7 @@ Full product specifications: docs/PRODUCT_SPEC.md
 | skills/manage/prepare-release/SKILL.md | Cut a release: select [Unreleased] lines, draft release notes, propose the version from the semver marks, then release commit, `vX.Y.Z` tag, release job and flags after the user's "go" |
 | skills/manage/debrief/SKILL.md | Post-ticket retrospective: structured dialog → workflow improvements + knowledge base entry |
 | skills/manage/note/SKILL.md | Capture a quick observation mid-session into `docs/knowledge/notes/` |
+| skills/manage/sync-yab/SKILL.md | Bring the project's copy of the YAB workflow up to date with a YAB sync tag: 3-way merge against the last synced tag, conflicts one at a time, then a PR/MR |
 | skills/manage/checkup/SKILL.md | Two-tier periodic code-quality checkup (light monthly / heavy quarterly) — walks 9 non-mechanical dimensions, fixes inline or defers findings to a ledger with deadlines |
 | skills/design/analyze/SKILL.md | Analytics planning: identify events and screen views for a feature |
 | skills/design/brief/SKILL.md | Feature intake: clarifying dialog → scoped PM ticket + glossary update. When called with an existing ticket ID, checks if the description is still current and offers to revise it. |
