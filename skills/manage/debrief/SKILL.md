@@ -22,6 +22,8 @@ This skill produces workflow improvements and a retrospective record, not code.
 
 ### 2. Open the dialog
 
+If `docs/knowledge/notes/{{ISSUE_PREFIX}}-XX.md` exists, show its `## Notes` entries first, so the user can recall what they captured. If it does not exist, skip this.
+
 Ask one open question:
 
 > "Let's debrief {{ISSUE_PREFIX}}-XX. How did it go overall?"

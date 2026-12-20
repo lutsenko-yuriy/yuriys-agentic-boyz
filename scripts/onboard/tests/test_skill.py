@@ -897,3 +897,11 @@ class DebriefProposeHintTest(unittest.TestCase):
 
     def test_only_an_explicit_request_turns_the_hint_off(self):
         self.assertRegex(self.step8(), r"(?is)explicit.*hints = false")
+
+
+class DebriefShowsNotesTest(unittest.TestCase):
+    def test_notes_are_shown_before_the_opening_question(self):
+        text = (ROOT / "skills" / "manage" / "debrief" / "SKILL.md").read_text(encoding="utf-8")
+        step2 = text[text.index("### 2. Open the dialog"):text.index("### 3.")]
+        self.assertIn("docs/knowledge/notes/", step2)
+        self.assertLess(step2.index("docs/knowledge/notes/"), step2.index("Ask one open question"))

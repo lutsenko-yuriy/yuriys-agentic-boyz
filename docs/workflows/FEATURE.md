@@ -98,9 +98,9 @@ behaviour beyond a literal value, it is not trivial — use the full workflow in
    - `docs/VERSIONING.md` — versioning process impacted
 7. **Leave `docs/CHANGELOG.md` and the version file alone.** `/ship` (step 13) adds this PR/MR's line under `## [Unreleased]`, with its tag and, for `[user]`/`[app]` lines, a semver mark; `/prepare-release` bumps the version when a release is cut (`docs/VERSIONING.md`, Release flow). Do not touch the build number if CI manages it automatically.
 8. Commit all changes with a descriptive message.
-9. Push to the remote and open a PR/MR — all in parallel, except the checklist gate below which comes first:
+9. Push to the remote and open a PR/MR — all in parallel:
 
-   If this ticket's WU0 was a verification checklist rather than integration scenarios (see `docs/workflows/MULTI_WU.md`), and this is the final WU: run every **[agent]** item yourself and ask the user to confirm every **[human]** item now, before doing any of the following. Do not proceed on an unexecuted checklist.
+   If this ticket's WU0 was a verification checklist rather than integration scenarios (see `docs/workflows/MULTI_WU.md`), and this is the final WU: run every **[agent]** item yourself and ask the user to confirm every **[human]** item before the merge (step 13). The PR/MR may be opened first, but never merge on an unexecuted checklist.
 
    - Push the branch to the remote.
    - Open a PR/MR.
