@@ -650,3 +650,122 @@ class PrepareReleaseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SyncYabTest(unittest.TestCase):
+    DIR = ROOT / "skills" / "manage" / "sync-yab"
+    SKILL = DIR / "SKILL.md"
+    PROTOCOL = DIR / "resources" / "conflict-protocol.md"
+    BASE = ROOT / "skills" / "shared" / "yab-base.md"
+
+    def skill(self):
+        return self.SKILL.read_text(encoding="utf-8")
+
+    def test_frontmatter(self):
+        head = self.skill().split("---")[1]
+        for line in ["name: sync-yab", "effort: FOCUSED", "reasoning: ARCHITECTURAL", "needs_session_tools: true"]:
+            self.assertIn(line, head)
+
+    def test_named_helper_subcommands_exist(self):
+        text = self.skill() + self.BASE.read_text(encoding="utf-8")
+        named = set(re.findall(r"yab_sync\.py (?:--root \S+ )?(\w[\w-]*)", text))
+        self.assertLessEqual({"tags", "infer-base", "merge", "mark"}, named)
+        self.assertLessEqual(named, {"tags", "status", "infer-base", "merge", "diff", "mark"})
+
+    def test_requires_a_clean_tree_before_merge(self):
+        text = self.skill()
+        self.assertRegex(text, r"(?i)working tree must be clean")
+        self.assertLess(text.index("working tree must be clean"), text.index("yab_sync.py merge"))
+
+    def test_runs_on_a_ticketless_sync_branch(self):
+        text = self.skill()
+        self.assertIn("chore/sync-yab-<tag>", text)
+        self.assertRegex(text, r"(?i)no ticket.*no CHANGELOG")
+
+    def test_stages_the_merge_before_apply(self):
+        text = self.skill()
+        self.assertLess(text.index("git add -A"), text.index("onboard.py apply"))
+
+    def test_uses_the_python_311_interpreter_from_local_settings(self):
+        self.assertRegex(self.skill(), r"(?s)CLAUDE\.local\.md.*3\.11\+")
+
+    def test_reports_config_drift_and_asks_for_calibrate(self):
+        text = self.skill()
+        self.assertIn("config_drift", text)
+        self.assertIn("/calibrate", text)
+
+    def test_asks_one_conflict_at_a_time(self):
+        self.assertRegex(self.skill() + self.PROTOCOL.read_text(encoding="utf-8"), r"(?i)one conflict at a time")
+
+    def test_conflict_protocol_is_linked_and_covers_every_kind(self):
+        self.assertIn("skills/manage/sync-yab/resources/conflict-protocol.md", self.skill())
+        protocol = self.PROTOCOL.read_text(encoding="utf-8")
+        for kind in ("overlap", "modified_deleted", "deleted_changed", "add_add", "binary"):
+            self.assertIn("`%s`" % kind, protocol)
+
+    def test_ai_resolve_is_limited_to_the_listed_paths(self):
+        protocol = self.PROTOCOL.read_text(encoding="utf-8")
+        self.assertIn("ai_resolve", protocol)
+        self.assertRegex(protocol, r"(?i)every other conflict.*(ask|stops)")
+
+    def test_marks_the_tag_only_after_the_merge_is_resolved(self):
+        text = self.skill()
+        self.assertLess(text.index("yab_sync.py merge"), text.index("yab_sync.py mark"))
+        self.assertRegex(text, r"(?i)only after (every|all) conflict")
+
+    def test_opens_a_pr_and_never_merges_it(self):
+        text = self.skill()
+        self.assertRegex(text, r"(?i)never merge")
+        self.assertNotRegex(text, r"(gh pr merge|glab mr merge)")
+
+    def test_never_touches_skill_router_toml(self):
+        self.assertRegex(self.skill(), r"(?i)never (overwrite|edit)s? `skill_router\.toml`")
+
+    def test_base_inference_is_shared_and_confirmed_by_the_user(self):
+        self.assertIn("skills/shared/yab-base.md", self.skill())
+        base = self.BASE.read_text(encoding="utf-8")
+        self.assertIn("infer-base", base)
+        self.assertRegex(base, r"(?i)confirm")
+        self.assertIn("no_match", base)
+
+    def test_stub_points_at_the_skill(self):
+        stub = (ROOT / ".claude" / "commands" / "sync-yab.md").read_text(encoding="utf-8")
+        self.assertIn("skills/manage/sync-yab/SKILL.md", stub)
+        self.assertIn("$ARGUMENTS", stub)
+
+    def test_registered_in_agents(self):
+        self.assertIn("| skills/manage/sync-yab/SKILL.md |", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_registered_in_readme(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertRegex(readme, r"`manage` \([^)]*sync-yab")
+
+    def test_registered_in_model_tiers(self):
+        self.assertRegex((ROOT / "docs" / "MODEL_TIERS.md").read_text(encoding="utf-8"),
+                         r"\| `sync-yab` \| FOCUSED \| ARCHITECTURAL \|")
+
+    def test_registered_in_the_calibrate_tier_map(self):
+        tier_map = ROOT / "skills" / "configure" / "calibrate" / "resources" / "skill-tier-map.md"
+        self.assertRegex(tier_map.read_text(encoding="utf-8"), r"FOCUSED \| ARCHITECTURAL \|[^\n]*`sync-yab`")
+
+
+class CheckupSyncStatusTest(unittest.TestCase):
+    CHECKUP = ROOT / "skills" / "manage" / "checkup"
+
+    def light(self):
+        return (self.CHECKUP / "resources" / "light-dimensions.md").read_text(encoding="utf-8")
+
+    def test_light_tier_prints_the_status_line(self):
+        self.assertIn("yab_sync.py status", self.light())
+
+    def test_status_line_is_not_a_sixth_dimension(self):
+        self.assertNotIn("## 6.", self.light())
+        self.assertRegex(self.light(), r"(?i)status line.*not a dimension")
+
+    def test_status_line_suggests_sync_yab_and_uses_the_311_interpreter(self):
+        light = self.light()
+        self.assertIn("/sync-yab", light)
+        self.assertRegex(light, r"3\.11\+")
+
+    def test_checkup_skill_mentions_the_status_line(self):
+        self.assertIn("status line", (self.CHECKUP / "SKILL.md").read_text(encoding="utf-8"))
