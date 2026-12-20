@@ -24,7 +24,7 @@ This is a ticketless chore: no ticket, no CHANGELOG line.
 ## 1. Preconditions
 
 1. If `.yab-template` exists, this is the YAB template itself: say there is nothing to sync and stop.
-2. Find the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, minus `origin/`). Run `git fetch origin`. The working tree must be clean and on the default branch, level with `origin/<default>`, or on an earlier `chore/sync-yab-<tag>` branch of this same run. Otherwise stop and say what to fix; never stash or reset the user's work.
+2. Find the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`, minus `origin/`). Run `git fetch origin`. The working tree must be clean and on the default branch, level with `origin/<default>`. Otherwise stop and say what to fix; never stash or reset the user's work.
 
 ## 2. Target tag
 
