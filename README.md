@@ -63,7 +63,7 @@ After onboarding, commit and push the result before collaborators clone; otherwi
 
 ## What's included
 
-- `skills/`: `configure` (onboard, calibrate, style, skill-creator, migrate-provider), `design` (brief, analyze, plan, research, experiment), `build` (implement), `verify` (review, audit, draft-scenarios), `manage` (summarize, ship, prepare-release, sync-yab, debrief, note, checkup)
+- `skills/`: `configure` (onboard, calibrate, style, skill-creator, migrate-provider), `design` (brief, analyze, plan, research, experiment), `build` (implement), `verify` (review, audit, draft-scenarios), `manage` (summarize, ship, prepare-release, sync-yab, propose-yab, debrief, note, checkup)
 - `.claude/commands/`: one slash-command stub per skill
 - `styles/`: DETAILED, CONCISE, SCHEMATIC communication styles
 - `scripts/onboard/`: onboarding helper, gate hooks and tests

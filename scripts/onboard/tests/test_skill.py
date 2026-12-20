@@ -769,3 +769,131 @@ class CheckupSyncStatusTest(unittest.TestCase):
 
     def test_checkup_skill_mentions_the_status_line(self):
         self.assertIn("status line", (self.CHECKUP / "SKILL.md").read_text(encoding="utf-8"))
+
+
+class ProposeYabTest(unittest.TestCase):
+    DIR = ROOT / "skills" / "manage" / "propose-yab"
+    SKILL = DIR / "SKILL.md"
+    FORMAT = DIR / "resources" / "proposal-format.md"
+    GENERALISE = DIR / "resources" / "generalise.md"
+
+    def skill(self):
+        return self.SKILL.read_text(encoding="utf-8")
+
+    def test_frontmatter(self):
+        head = self.skill().split("---")[1]
+        for line in ["name: propose-yab", "effort: FOCUSED", "reasoning: ARCHITECTURAL", "needs_session_tools: true"]:
+            self.assertIn(line, head)
+
+    def test_named_helper_subcommands_exist(self):
+        text = self.skill() + (ROOT / "skills" / "shared" / "yab-base.md").read_text(encoding="utf-8")
+        named = set(re.findall(r"yab_sync\.py (?:--root \S+ )?(\w[\w-]*)", text))
+        self.assertLessEqual({"infer-base", "diff"}, named)
+        self.assertLessEqual(named, {"tags", "status", "infer-base", "merge", "diff", "mark"})
+
+    def test_reuses_the_shared_base_inference(self):
+        self.assertIn("skills/shared/yab-base.md", self.skill())
+
+    def test_reads_the_base_from_the_marker_first(self):
+        self.assertIn(".yab-synced", self.skill())
+
+    def test_uses_the_python_311_interpreter_from_local_settings(self):
+        self.assertRegex(self.skill(), r"(?s)CLAUDE\.local\.md.*3\.11\+")
+
+    def test_stops_in_the_yab_template_itself(self):
+        self.assertRegex(self.skill(), r"(?s)\.yab-template.*stop")
+
+    def test_files_proposals_in_the_configured_repo(self):
+        self.assertIn("[sync].proposal_repo", self.skill())
+
+    def test_validates_the_proposal_repo_slug_before_anything_else(self):
+        text = self.skill()
+        self.assertRegex(text, r"(?i)not an? `owner/repo`.*stop|stop.*not an? `owner/repo`")
+        self.assertLess(text.index("owner/repo"), text.index("yab_sync.py diff"))
+
+    def test_proposals_are_issues_never_pull_requests(self):
+        text = self.skill()
+        self.assertIn("gh issue create", text)
+        self.assertNotIn("gh pr create", text)
+        self.assertRegex(text, r"(?i)never (?:open )?a pull request")
+
+    def test_nothing_is_sent_before_the_user_approves(self):
+        text = self.skill()
+        self.assertRegex(text, r"(?i)nothing is sent until the user approves")
+        self.assertLess(text.lower().index("nothing is sent until the user approves"), text.index("gh issue create"))
+
+    def test_groups_related_changes_into_one_issue_with_a_checklist(self):
+        self.assertRegex(self.skill() + self.FORMAT.read_text(encoding="utf-8"), r"(?is)related.*one issue.*checklist")
+
+    def test_strips_project_details_using_the_helper_flags(self):
+        self.assertIn("project_values", self.skill())
+
+    def test_generalise_resource_is_linked_and_names_what_to_strip(self):
+        self.assertIn("resources/generalise.md", self.skill())
+        text = self.GENERALISE.read_text(encoding="utf-8")
+        for word in ["ticket", "name", "command"]:
+            self.assertRegex(text, r"(?i)\b" + word)
+
+    def test_format_resource_is_linked_and_describes_the_issue_body(self):
+        self.assertIn("resources/proposal-format.md", self.skill())
+        self.assertRegex(self.FORMAT.read_text(encoding="utf-8"), r"(?i)checklist")
+
+    def test_back_link_to_the_project_only_with_the_users_consent(self):
+        self.assertRegex(self.FORMAT.read_text(encoding="utf-8"), r"(?i)back-link.*only.*user")
+
+    def test_never_edits_project_files(self):
+        self.assertRegex(self.skill(), r"(?i)never (?:edit|modif)\w* (?:any )?project files")
+
+    def test_does_not_write_the_marker(self):
+        self.assertNotIn("yab_sync.py mark", self.skill())
+
+    def test_stub_points_at_the_skill(self):
+        stub = (ROOT / ".claude" / "commands" / "propose-yab.md").read_text(encoding="utf-8")
+        self.assertIn("skills/manage/propose-yab/SKILL.md", stub)
+        self.assertIn("$ARGUMENTS", stub)
+
+    def test_registered_in_agents(self):
+        self.assertIn("| skills/manage/propose-yab/SKILL.md |", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
+
+    def test_registered_in_readme(self):
+        self.assertRegex((ROOT / "README.md").read_text(encoding="utf-8"), r"`manage` \([^)]*propose-yab")
+
+    def test_registered_in_model_tiers(self):
+        self.assertRegex((ROOT / "docs" / "MODEL_TIERS.md").read_text(encoding="utf-8"),
+                         r"\| `propose-yab` \| FOCUSED \| ARCHITECTURAL \|")
+
+    def test_registered_in_the_calibrate_tier_map(self):
+        tier_map = ROOT / "skills" / "configure" / "calibrate" / "resources" / "skill-tier-map.md"
+        self.assertRegex(tier_map.read_text(encoding="utf-8"), r"FOCUSED \| ARCHITECTURAL \|[^\n]*`propose-yab`")
+
+
+class DebriefProposeHintTest(unittest.TestCase):
+    DEBRIEF = ROOT / "skills" / "manage" / "debrief" / "SKILL.md"
+
+    def step8(self):
+        text = self.DEBRIEF.read_text(encoding="utf-8")
+        return text[text.index("### 8. Report back"):text.index("## Constraints")]
+
+    def test_step_8_prints_the_propose_yab_hint(self):
+        self.assertIn("/propose-yab", self.step8())
+
+    def test_step_8_prints_the_opt_out_line(self):
+        self.assertIn("Tell me if you do not want to see this hint again", self.step8())
+
+    def test_hint_never_asks_a_question_or_blocks(self):
+        self.assertRegex(self.step8(), r"(?i)never asks a question and never blocks")
+
+    def test_hint_only_after_a_workflow_or_skill_change_was_applied(self):
+        self.assertRegex(self.step8(), r"(?i)only when step 5 applied")
+
+    def test_hint_skips_never_sync_files(self):
+        self.assertRegex(self.step8(), r"(?i)never-sync")
+
+    def test_hint_skips_the_yab_template_itself(self):
+        self.assertIn(".yab-template", self.step8())
+
+    def test_hint_respects_hints_false(self):
+        self.assertIn("[sync].hints", self.step8())
+
+    def test_only_an_explicit_request_turns_the_hint_off(self):
+        self.assertRegex(self.step8(), r"(?is)explicit.*hints = false")
