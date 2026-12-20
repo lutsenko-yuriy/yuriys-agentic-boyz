@@ -249,20 +249,33 @@ class SubstitutionTests(unittest.TestCase):
             self.assertEqual((root / "a.md").read_text(), "N")
         self.assertNotIn("code_repo_dir", onboard.PLACEHOLDER_FIELDS.values())
 
-    def test_sync_table_is_left_alone_and_unknown_keys_warned(self):
+    def test_invalid_sync_value_is_rejected_before_any_write(self):
         with tempfile.TemporaryDirectory() as tmp:
-            extra = '[sync]\nupstream = "../yab"\nnever_sync = ["x/{{PROJECT_NAME}}"]\nbogus = 1\n'
+            extra = '[sync]\nnever_sync = ["x/{{PROJECT_NAME}}"]\n'
+            root = self.repo(tmp, toml_text("github", extra=extra, name="N"), {"a.md": ph("PROJECT_NAME")})
+            before = snapshot(root)
+            code, out, err = run_apply(root, "--root", str(root))
+            self.assertEqual(code, 3, err)
+            self.assertIn("sync.never_sync must not contain a {{PLACEHOLDER}}", err)
+            self.assertEqual(snapshot(root), before)
+
+    def test_valid_sync_table_is_left_alone_and_raises_no_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            extra = '[sync]\nupstream = "../yab"\nnever_sync = ["docs/x.md"]\nhints = false\n'
             toml = toml_text("github", extra=extra, name="N")
             root = self.repo(tmp, toml, {"a.md": ph("PROJECT_NAME")})
             code, out, err = run_apply(root, "--root", str(root))
-            self.assertEqual(code, 3, err)  # a placeholder in a [sync] value is refused before any write
-            self.assertEqual((root / "a.md").read_text(), ph("PROJECT_NAME"))
+            self.assertEqual(code, 0, err)
+            self.assertEqual((root / "skill_router.toml").read_text(), toml)
+            self.assertEqual((root / "a.md").read_text(), "N")  # the rest of apply still ran
+            self.assertEqual(json.loads(out)["warnings"], [])
+
+    def test_unknown_sync_key_is_warned_and_not_fatal(self):
         with tempfile.TemporaryDirectory() as tmp:
             toml = toml_text("github", extra='[sync]\nupstream = "../yab"\nbogus = 1\n', name="N")
             root = self.repo(tmp, toml, {"a.md": ph("PROJECT_NAME")})
             code, out, err = run_apply(root, "--root", str(root))
             self.assertEqual(code, 0, err)
-            self.assertEqual((root / "skill_router.toml").read_text(), toml)
             self.assertEqual(json.loads(out)["warnings"], ["skill_router.toml: unknown sync.bogus ignored"])
 
     def test_render_substitutes_like_apply(self):
