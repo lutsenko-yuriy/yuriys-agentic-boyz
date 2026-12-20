@@ -23,7 +23,10 @@ def placeholder_findings(rel, text):
         return []
     return onboard.PLACEHOLDER_RE.findall(text)
 
+
 # The names the test modules bind to the repo root (`Path(__file__).resolve().parents[N]`).
+# Deliberately fixed: other spellings (`ROOT.joinpath("README.md")`, `Path(ROOT, "README.md")`, a differently
+# named root) are not detected, so this guard is not exhaustive. Add a name here when a test module introduces one.
 REPO_ROOT_NAMES = {"ROOT", "REPO", "REPO_ROOT"}
 
 
@@ -59,7 +62,10 @@ def readme_findings(source):
 
 
 def tracked_test_files():
-    """Tracked `.py` files under any `tests/` directory, as repo-relative paths (fixtures.py included)."""
+    """Tracked `.py` files under any `tests/` directory, as repo-relative paths (fixtures.py included).
+
+    Tracked only: a new test file is not checked until it is `git add`ed (CI always sees it).
+    """
     out = subprocess.run(
         ["git", "-C", str(ROOT), "ls-files", "-z"], check=True, capture_output=True, text=True
     ).stdout
