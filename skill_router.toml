@@ -49,6 +49,20 @@ feature_flags = ""
 job = ""
 version_gates = ""
 
+[sync]
+# How /sync-yab and /propose-yab treat upstream YAB (skills/shared/project-config.md, "Sync"). All keys are optional;
+# a missing key means the default shown here, and /sync-yab never overwrites this file.
+# upstream: where YAB tags come from: a GitHub owner/repo slug, a git URL or a local path.
+upstream = "lutsenko-yuriy/yuriys-agentic-boyz"
+# never_sync: extra project-owned paths or globs (relative to the repo root) kept out of a sync, on top of the defaults.
+never_sync = []
+# ai_resolve: paths or globs where /sync-yab may resolve a merge conflict itself; elsewhere it asks on every conflict.
+ai_resolve = []
+# proposal_repo: where /propose-yab files its issues (a GitHub owner/repo slug).
+proposal_repo = "lutsenko-yuriy/yuriys-agentic-boyz"
+# hints: false stops /debrief printing the /propose-yab hint.
+hints = true
+
 [llm]
 lmstudio_base = "http://localhost:1234/v1"
 

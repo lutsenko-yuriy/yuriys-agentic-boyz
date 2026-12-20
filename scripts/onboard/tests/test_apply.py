@@ -96,6 +96,11 @@ class SchemaTests(unittest.TestCase):
         self.assertNotIn("experiment_tool", project)
         self.assertEqual(cfg["tools"], {key: "" for key in onboard.TOOL_KEYS})
         self.assertEqual(cfg["release"], {key: "" for key in onboard.RELEASE_KEYS})
+        self.assertEqual(cfg["sync"], {
+            "upstream": "lutsenko-yuriy/yuriys-agentic-boyz", "never_sync": [], "ai_resolve": [],
+            "proposal_repo": "lutsenko-yuriy/yuriys-agentic-boyz", "hints": True,
+        })
+        self.assertEqual(set(cfg["sync"]), set(onboard.SYNC_KEYS))
 
     def test_every_known_placeholder_is_mapped_or_deliberately_left(self):
         mapped = set(FIELD_CASES) | onboard.DERIVED_PLACEHOLDERS | set(UNMAPPED)
@@ -243,6 +248,33 @@ class SubstitutionTests(unittest.TestCase):
             self.assertEqual(json.loads(out)["warnings"], [])
             self.assertEqual((root / "a.md").read_text(), "N")
         self.assertNotIn("code_repo_dir", onboard.PLACEHOLDER_FIELDS.values())
+
+    def test_sync_table_is_left_alone_and_unknown_keys_warned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            extra = '[sync]\nupstream = "../yab"\nnever_sync = ["x/{{PROJECT_NAME}}"]\nbogus = 1\n'
+            toml = toml_text("github", extra=extra, name="N")
+            root = self.repo(tmp, toml, {"a.md": ph("PROJECT_NAME")})
+            code, out, err = run_apply(root, "--root", str(root))
+            self.assertEqual(code, 3, err)  # a placeholder in a [sync] value is refused before any write
+            self.assertEqual((root / "a.md").read_text(), ph("PROJECT_NAME"))
+        with tempfile.TemporaryDirectory() as tmp:
+            toml = toml_text("github", extra='[sync]\nupstream = "../yab"\nbogus = 1\n', name="N")
+            root = self.repo(tmp, toml, {"a.md": ph("PROJECT_NAME")})
+            code, out, err = run_apply(root, "--root", str(root))
+            self.assertEqual(code, 0, err)
+            self.assertEqual((root / "skill_router.toml").read_text(), toml)
+            self.assertEqual(json.loads(out)["warnings"], ["skill_router.toml: unknown sync.bogus ignored"])
+
+    def test_render_substitutes_like_apply(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = "%s %s {{UNKNOWN}} ${{X}} %s\n" % (ph("PROJECT_NAME"), ph("ISSUE_PREFIX"), ph("PM_TOOL"))
+            root = self.repo(tmp, toml_text("github", name="N", issue_prefix="HL"), {"a.md": text})
+            values = onboard.values_for(root)
+            self.assertEqual(values, {"PROJECT_NAME": "N", "ISSUE_PREFIX": "HL", "PM_TOOL": "GitHub Issues"})
+            rendered = onboard.render(text, values)
+            self.assertEqual(run_apply(root, "--root", str(root))[0], 0)
+            self.assertEqual((root / "a.md").read_text(), rendered)
+            self.assertEqual(rendered, "N HL {{UNKNOWN}} ${{X}} GitHub Issues\n")
 
     def test_unknown_tools_keys_are_warned(self):
         with tempfile.TemporaryDirectory() as tmp:
