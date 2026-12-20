@@ -2,7 +2,7 @@
 
 Read this file to resolve all project-specific constants referenced in skill instructions.
 Project identity (name, issue prefix, git host, PM tool, test/version settings) lives in `skill_router.toml`
-(`[project]`, `[providers]`, `[tools]`, `[release]`). Skills stay unchanged.
+(`[project]`, `[providers]`, `[tools]`, `[release]`, `[sync]`). Skills stay unchanged.
 
 ## Tech stack
 
@@ -30,6 +30,20 @@ How `/prepare-release` publishes a release, recorded by `/onboard` in `skill_rou
 | `[release].version_gates` | Where the project records the minimum app version each feature flag needs, as a file and symbol, e.g. `lib/config/flags.dart (Flags.releaseVersions)`. `none`: the project keeps no gates. |
 
 A missing `[release]` table (onboarded before these were recorded) or an empty value means "not recorded", which differs from `[tools]`: there is no command to assume. `/prepare-release` then stops after the tag and says publishing is up to the user, and when flagged lines are selected it asks for the gate location or an explicit "proceed without gates". `version_gates = none` with flagged lines selected gets the same risk warning in the release summary.
+
+## Sync
+
+How `/sync-yab` brings the project's copy of the YAB workflow up to date and `/propose-yab` sends generic improvements back, recorded in `skill_router.toml` `[sync]`. Every key is optional: a missing table or key means its default, so `/onboard` does not ask for them. `/sync-yab` never overwrites `skill_router.toml`.
+
+| Key | Value | Default |
+|---|---|---|
+| `[sync].upstream` | Where YAB tags come from: a GitHub `owner/repo` slug, a git URL or a local path (a local path syncs offline). | `lutsenko-yuriy/yuriys-agentic-boyz` |
+| `[sync].never_sync` | Extra project-owned paths or globs, relative to the repository root, that a sync never touches. They add to YAB's shipped never-sync defaults. | `[]` |
+| `[sync].ai_resolve` | Paths or globs where `/sync-yab` may resolve a merge conflict itself; every other conflict stops for the user. The pull request is the review gate either way. | `[]` (ask on every conflict) |
+| `[sync].proposal_repo` | The GitHub `owner/repo` where `/propose-yab` files its issues. | `lutsenko-yuriy/yuriys-agentic-boyz` (YAB's public Issues) |
+| `[sync].hints` | `false`: `/debrief` stops printing the `/propose-yab` hint. Set it only when the user explicitly says they no longer want the hint. | `true` |
+
+`onboard.py check` validates the table (types, relative paths, unknown keys as warnings); `apply` substitutes none of it.
 
 ## Repositories
 

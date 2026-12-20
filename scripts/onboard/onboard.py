@@ -91,6 +91,12 @@ RELEASE_KEYS = ["job", "version_gates"]
 RELEASE_EMPTY = {"job": "a command, or none", "version_gates": "a file and symbol, or none"}
 RELEASE_LEGACY_WARNING = ("no [release] table (onboarded before the release job and version gates were recorded): "
                           "add it by hand; /prepare-release stops after the tag and asks for the gate location")
+# [sync]: how /sync-yab and /propose-yab treat upstream YAB (skills/shared/project-config.md, "Sync"); all keys are
+# optional, a missing key means its default, and skills read them at runtime (apply substitutes none of them).
+SYNC_STRING_KEYS = ["upstream", "proposal_repo"]
+SYNC_LIST_KEYS = ["never_sync", "ai_resolve"]
+SYNC_BOOL_KEYS = ["hints"]
+SYNC_KEYS = SYNC_STRING_KEYS + SYNC_LIST_KEYS + SYNC_BOOL_KEYS
 MCP_LINEAR = {"type": "http", "url": "https://mcp.linear.app/mcp"}
 TOOLCHAINS = ["git", "gh", "ollama", "flutter", "dart", "node", "npm", "java", "gradle", "kotlinc", "cargo", "go", "ruby"]
 ENV_KEY_RE = re.compile(r"(_KEY|_TOKEN|_SECRET|_PAT)$")
@@ -328,10 +334,10 @@ def _read_config(root: Path) -> tuple:
     project, providers = cfg.get("project", {}), cfg.get("providers", {})
     if not isinstance(project, dict) or not isinstance(providers, dict):
         raise OnboardError("skill_router.toml: [project] and [providers] must be tables")
-    for name in ("tools", "release"):
+    for name in ("tools", "release", "sync"):
         if cfg.get(name) is not None and not isinstance(cfg[name], dict):
             raise OnboardError("skill_router.toml: [%s] must be a table" % name)
-    return project, providers, cfg.get("tools"), cfg.get("release")
+    return project, providers, cfg.get("tools"), cfg.get("release"), cfg.get("sync")
 
 
 def _pm(providers: Dict[str, Any]) -> Tuple[str, Optional[str]]:
@@ -378,6 +384,51 @@ def _tools(table: Optional[Dict[str, Any]]) -> Tuple[Optional[Dict[str, str]], L
 def _release(table: Optional[Dict[str, Any]]) -> Tuple[Optional[Dict[str, str]], List[str]]:
     """Normalised [release] values; apply substitutes none of them, skills read them at runtime."""
     return _named_values(table, "release", RELEASE_KEYS, "a value")
+
+
+def _sync_path_error(entry: str) -> Optional[str]:
+    """A never_sync/ai_resolve entry is a path or glob relative to the repository root."""
+    if not entry.strip():
+        return "has an empty entry"
+    if "\n" in entry or "\r" in entry:
+        return "entry %r must be a single line" % entry
+    if entry.startswith(("/", "~")) or re.match(r"[A-Za-z]:", entry) or ".." in entry.replace("\\", "/").split("/"):
+        return "entry %r must be a path relative to the repository root" % entry
+    return None
+
+
+def _sync(table: Optional[Dict[str, Any]]) -> List[str]:
+    """Errors for an optional [sync] table; a missing table or key is fine, it falls back to its default."""
+    errors: List[str] = []
+    for key in SYNC_STRING_KEYS:
+        if key not in (table or {}):
+            continue
+        raw = table[key]
+        if not isinstance(raw, str):
+            errors.append("sync.%s must be a string" % key)
+        elif "\n" in raw or "\r" in raw:
+            errors.append("sync.%s must be a single line" % key)
+        elif not raw.strip():
+            errors.append("sync.%s is empty (remove the key to use the default)" % key)
+        elif PLACEHOLDER_RE.search(raw):
+            errors.append("sync.%s must not contain a {{PLACEHOLDER}}" % key)
+    for key in SYNC_LIST_KEYS:
+        if key not in (table or {}):
+            continue
+        raw = table[key]
+        if not isinstance(raw, list) or not all(isinstance(i, str) for i in raw):
+            errors.append("sync.%s must be a list of strings" % key)
+            continue
+        for entry in raw:
+            problem = _sync_path_error(entry)
+            if problem:
+                errors.append("sync.%s %s" % (key, problem))
+            elif PLACEHOLDER_RE.search(entry):
+                errors.append("sync.%s must not contain a {{PLACEHOLDER}}" % key)
+    for key in SYNC_BOOL_KEYS:
+        if key in (table or {}) and not isinstance(table[key], bool):
+            errors.append("sync.%s must be true or false" % key)
+    return errors
 
 
 def _unknown_keys(table: Optional[Dict[str, Any]], section: str, keys: List[str]) -> List[str]:
@@ -431,7 +482,7 @@ def _check_config(root: Path, errors: List[str], warnings: List[str]) -> str:
     if not (root / "skill_router.toml").is_file():
         errors.append("skill_router.toml missing")
         return ""
-    project, providers, table, release_table = _read_config(root)
+    project, providers, table, release_table, sync_table = _read_config(root)
     for field in REQUIRED_PROJECT_FIELDS:
         if not str(project.get(field, "")).strip():
             errors.append("project.%s is empty" % field)
@@ -458,6 +509,8 @@ def _check_config(root: Path, errors: List[str], warnings: List[str]) -> str:
         warnings.append(TOOLS_LEGACY_WARNING)
     else:
         errors.extend("tools.%s is empty (a tool name, or none)" % k for k in TOOL_KEYS if tools.get(k) == "")
+    errors.extend(_sync(sync_table))
+    warnings.extend(_unknown_keys(sync_table, "sync", SYNC_KEYS))
     release, release_errors = _release(release_table)
     errors.extend(release_errors)
     warnings.extend(_unknown_keys(release_table, "release", RELEASE_KEYS))
@@ -612,6 +665,22 @@ def _write_atomic(path: Path, text: str) -> None:
         raise
 
 
+def render(text: str, values: Dict[str, str]) -> str:
+    """The substitution `apply` performs: known placeholders with a non-empty value are filled, the rest stay."""
+    return PLACEHOLDER_RE.sub(lambda m: values.get(m.group(0)[2:-2], m.group(0)), text)
+
+
+def values_for(root: Path) -> Dict[str, str]:
+    """The placeholder values `apply` would use for this project (read from skill_router.toml)."""
+    project, providers, table, _release_table, _sync_table = _read_config(root)
+    pm, pm_error = _pm(providers)
+    tools, tool_errors = _tools(table)
+    errors = ([pm_error] if pm_error else []) + tool_errors
+    if errors:
+        raise OnboardError("skill_router.toml: %s" % "; ".join(errors))
+    return _values(project, pm, tools)
+
+
 def apply(root: Path) -> Dict[str, Any]:
     """Plan everything (reads, validation) before the first write; each file is then replaced atomically.
 
@@ -622,12 +691,12 @@ def apply(root: Path) -> Dict[str, Any]:
     untracked = _untracked_problem(root)
     if untracked:
         raise Refused(untracked)
-    project, providers, table, release_table = _read_config(root)
+    project, providers, table, release_table, sync_table = _read_config(root)
     pm, pm_error = _pm(providers)
     if pm_error:
         raise OnboardError("skill_router.toml: %s" % pm_error)
     tools, tool_errors = _tools(table)
-    tool_errors += _release(release_table)[1]
+    tool_errors += _release(release_table)[1] + _sync(sync_table)
     if tool_errors:
         raise OnboardError("skill_router.toml: %s" % "; ".join(tool_errors))
     keep_licence = project.get("keep_licence", True)
@@ -638,6 +707,7 @@ def apply(root: Path) -> Dict[str, Any]:
     warnings = ["skill_router.toml: unknown project.%s ignored" % k for k in sorted(unknown)]
     warnings.extend(_unknown_keys(table, "tools", TOOL_KEYS))
     warnings.extend(_unknown_keys(release_table, "release", RELEASE_KEYS))
+    warnings.extend(_unknown_keys(sync_table, "sync", SYNC_KEYS))
     mcp = _plan_mcp(root, pm)
     sentinel = root / ".yab-template"
     sentinel_deleted = os.path.lexists(sentinel) and not sentinel.is_dir()
@@ -653,7 +723,7 @@ def apply(root: Path) -> Dict[str, Any]:
             continue
         if text is None:
             continue
-        new = PLACEHOLDER_RE.sub(lambda m: values.get(m.group(0)[2:-2], m.group(0)), text)
+        new = render(text, values)
         if new != text:
             edits[rel] = new
         left = sorted(set(PLACEHOLDER_RE.findall(new)))

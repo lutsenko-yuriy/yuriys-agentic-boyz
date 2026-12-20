@@ -377,6 +377,48 @@ class CheckTests(unittest.TestCase):
                 self.assertEqual(onboard.main(["--root", str(root), "check"]), 3)
             self.assertIn("[release]", err.getvalue())
 
+    def test_missing_sync_table_is_fine_and_silent(self):
+        r = self.check({"skill_router.toml": GOOD_TOML})
+        self.assertTrue(r["ok"], r)
+        self.assertNotIn("sync", self.msgs(r, "warnings"))
+
+    def test_valid_sync_table_passes(self):
+        sync = ('\n[sync]\nupstream = "../yuriys-agentic-boyz"\nnever_sync = ["docs/*.local.md"]\n'
+                'ai_resolve = ["docs/**"]\nproposal_repo = "owner/repo"\nhints = false\n')
+        r = self.check({"skill_router.toml": GOOD_TOML + sync})
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["warnings"], [])
+
+    def test_unknown_sync_keys_are_warned(self):
+        r = self.check({"skill_router.toml": GOOD_TOML + '\n[sync]\nupstreams = "x"\n'})
+        self.assertTrue(r["ok"], r)
+        self.assertIn("skill_router.toml: unknown sync.upstreams ignored", self.msgs(r, "warnings"))
+
+    def test_sync_values_validated(self):
+        for line, expected in [
+            ("upstream = 5\n", "sync.upstream must be a string"),
+            ('upstream = ""\n', "sync.upstream is empty (remove the key to use the default)"),
+            ('upstream = "a\\nb"\n', "sync.upstream must be a single line"),
+            ('proposal_repo = "{{PROJECT_NAME}}"\n', "sync.proposal_repo must not contain a {{PLACEHOLDER}}"),
+            ('never_sync = "docs/x.md"\n', "sync.never_sync must be a list of strings"),
+            ("ai_resolve = [1]\n", "sync.ai_resolve must be a list of strings"),
+            ('never_sync = [""]\n', "sync.never_sync has an empty entry"),
+            ('never_sync = ["/etc/x"]\n', "sync.never_sync entry '/etc/x' must be a path relative to the repository root"),
+            ('ai_resolve = ["../x"]\n', "sync.ai_resolve entry '../x' must be a path relative to the repository root"),
+            ('hints = "no"\n', "sync.hints must be true or false"),
+        ]:
+            with self.subTest(line):
+                r = self.check({"skill_router.toml": GOOD_TOML + "\n[sync]\n" + line})
+                self.assertFalse(r["ok"])
+                self.assertIn(expected, self.msgs(r))
+
+    def test_sync_must_be_a_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(tmp, {"skill_router.toml": 'sync = "none"\n' + GOOD_TOML})
+            with redirect_stdout(io.StringIO()), mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+                self.assertEqual(onboard.main(["--root", str(root), "check"]), 3)
+            self.assertIn("[sync]", err.getvalue())
+
     def test_template_mode_suppresses_release_errors_and_warning(self):
         for toml in ('[providers]\n\n[release]\njob = ""\n', "[providers]\n"):
             with self.subTest(toml):
