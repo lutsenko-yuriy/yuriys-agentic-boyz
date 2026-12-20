@@ -45,6 +45,8 @@ How `/sync-yab` brings the project's copy of the YAB workflow up to date and `/p
 
 `onboard.py check` validates the table (types, relative paths, unknown keys as warnings); `apply` substitutes none of it.
 
+**Globs** (`never_sync`, `ai_resolve`): `/`-separated paths relative to the repository root. `*` and `?` stay inside one path segment, `**` crosses segments (`a/**/b` also matches `a/b`), and an entry naming a directory, or ending in `/`, covers everything below it. The helper that applies them is `scripts/sync/yab_sync.py`; the never-sync defaults live in its `DEFAULT_NEVER_SYNC`, and a sync also respects the defaults of the tag it syncs to.
+
 ## Repositories
 
 `skill_router.toml` `[project].code_repo_dir` is empty in most projects: one repo holds everything, and the two-repo notes in skills do not apply. Skip them.
