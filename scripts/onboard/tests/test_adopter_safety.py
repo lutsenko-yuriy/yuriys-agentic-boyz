@@ -4,6 +4,7 @@ Two things only break in an adopter's copy: a literal placeholder that `apply` r
 template's README. Both are checked statically, over every tracked test file.
 """
 
+import ast
 import unittest
 
 from scripts.onboard import onboard
@@ -20,6 +21,40 @@ def placeholder_findings(rel, text):
         return []
     return onboard.PLACEHOLDER_RE.findall(text)
 
+# The names the test modules bind to the repo root (`Path(__file__).resolve().parents[N]`).
+REPO_ROOT_NAMES = {"ROOT", "REPO", "REPO_ROOT"}
+
+
+def _is_template_only(node):
+    return any(isinstance(d, ast.Name) and d.id == "template_only" for d in node.decorator_list)
+
+
+def _reads_repo_readme(node):
+    return (
+        isinstance(node, ast.BinOp)
+        and isinstance(node.op, ast.Div)
+        and isinstance(node.left, ast.Name)
+        and node.left.id in REPO_ROOT_NAMES
+        and isinstance(node.right, ast.Constant)
+        and node.right.value == "README.md"
+    )
+
+
+def readme_findings(source):
+    """Line numbers where the repo-root README is reached outside a `@template_only` function or class."""
+    found = []
+
+    def visit(node, guarded):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            guarded = guarded or _is_template_only(node)
+        if not guarded and _reads_repo_readme(node):
+            found.append(node.lineno)
+        for child in ast.iter_child_nodes(node):
+            visit(child, guarded)
+
+    visit(ast.parse(source), False)
+    return found
+
 
 class PlaceholderFindingsTest(unittest.TestCase):
     def test_flags_a_known_placeholder_in_a_scanned_path(self):
@@ -33,6 +68,38 @@ class PlaceholderFindingsTest(unittest.TestCase):
 
     def test_ignores_a_placeholder_built_from_split_strings(self):
         self.assertEqual(placeholder_findings(SCANNED, 'PH = "{{ISSUE_" + "PREFIX}}"'), [])
+
+
+def _undecorated(root_name="ROOT"):
+    return 'class T:\n    def test_a(self):\n        (%s / "README.md").read_text()\n' % root_name
+
+
+class ReadmeFindingsTest(unittest.TestCase):
+    def test_flags_a_readme_read_in_an_undecorated_method(self):
+        self.assertEqual(readme_findings(_undecorated()), [3])
+
+    def test_passes_when_the_method_is_template_only(self):
+        src = 'class T:\n    @template_only\n    def test_a(self):\n        (ROOT / "README.md").read_text()\n'
+        self.assertEqual(readme_findings(src), [])
+
+    def test_passes_when_the_class_is_template_only(self):
+        src = '@template_only\nclass T:\n    def test_a(self):\n        (ROOT / "README.md").read_text()\n'
+        self.assertEqual(readme_findings(src), [])
+
+    def test_flags_a_read_in_a_module_level_helper(self):
+        self.assertEqual(readme_findings('def helper():\n    return (ROOT / "README.md").read_text()\n'), [2])
+
+    def test_flags_repo(self):
+        self.assertEqual(readme_findings(_undecorated("REPO")), [3])
+
+    def test_flags_repo_root(self):
+        self.assertEqual(readme_findings(_undecorated("REPO_ROOT")), [3])
+
+    def test_ignores_readme_used_as_a_dict_key(self):
+        self.assertEqual(readme_findings('files = {"README.md": "x"}\n'), [])
+
+    def test_ignores_a_readme_on_a_temporary_root(self):
+        self.assertEqual(readme_findings(_undecorated("root")), [])
 
 
 if __name__ == "__main__":
