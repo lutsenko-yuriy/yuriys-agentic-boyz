@@ -19,7 +19,7 @@ could inject one; nothing can create such a file while gated.
 
 import re
 import shlex
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 Result = Tuple[bool, str]
 
@@ -166,7 +166,51 @@ def _denied_flag(args: List[str], short: frozenset, long_names: Tuple[str, ...])
     return ""
 
 
-def _check_git(args: List[str]) -> Result:
+def _git_worktree(rest: List[str], opts: List[str], pos: List[str]) -> Result:
+    if rest[:1] == ["list"] and all(a in ("list", "--porcelain", "-v") for a in rest):
+        return OK
+    return False, "git worktree: only 'list' allowed"
+
+
+def _git_branch(rest: List[str], opts: List[str], pos: List[str]) -> Result:
+    if any(a not in GIT_BRANCH_FLAGS for a in opts):
+        return False, "git branch: only listing flags allowed"
+    if pos and not ({"--list", "-l"} & set(opts)):
+        return False, "git branch: positional argument requires --list"
+    return OK
+
+
+def _git_remote(rest: List[str], opts: List[str], pos: List[str]) -> Result:
+    if rest in ([], ["-v"]) or (len(rest) == 2 and rest[0] in ("get-url", "show") and not rest[1].startswith("-")):
+        return OK
+    return False, "git remote: only -v, get-url, show allowed"
+
+
+def _git_config(rest: List[str], opts: List[str], pos: List[str]) -> Result:
+    if any(a not in GIT_CONFIG_FLAGS for a in opts):
+        return False, "git config: only read flags allowed"
+    if pos and not ({"--get", "--get-all"} & set(opts)):
+        return False, "git config: positional argument requires --get/--get-all"
+    return OK
+
+
+def _git_tag(rest: List[str], opts: List[str], pos: List[str]) -> Result:
+    if any(a not in GIT_TAG_FLAGS for a in opts) or not ({"-l", "--list"} & set(opts)):
+        return False, "git tag: --list required, no other flags"
+    return OK
+
+
+GIT_SUBCOMMAND_CHECKS = {
+    "worktree": _git_worktree,
+    "branch": _git_branch,
+    "remote": _git_remote,
+    "config": _git_config,
+    "tag": _git_tag,
+}
+
+
+def _git_subcommand_index(args: List[str]) -> Tuple[int, Optional[str]]:
+    """Index of the subcommand after the global options, or the reason one is not allowed."""
     i = 0
     while i < len(args) and args[i].startswith("-"):
         if args[i] == "-C" and i + 1 < len(args):
@@ -174,41 +218,28 @@ def _check_git(args: List[str]) -> Result:
         elif args[i] in GIT_GLOBAL_FLAGS:
             i += 1
         else:
-            return False, "git: global option %r not allowed" % args[i]
+            return i, "git: global option %r not allowed" % args[i]
     if i >= len(args):
-        return False, "git: no subcommand"
+        return i, "git: no subcommand"
+    return i, None
+
+
+def _check_git(args: List[str]) -> Result:
+    i, reason = _git_subcommand_index(args)
+    if reason:
+        return False, reason
     sub, rest = args[i], args[i + 1:]
     bad = _denied_flag(rest, frozenset(), GIT_DENIED_LONG)
     if bad:
         return False, "git: %r writes files or runs configured programs" % bad
     if sub in GIT_READ_SUBCOMMANDS:
         return OK
+    check = GIT_SUBCOMMAND_CHECKS.get(sub)
+    if check is None:
+        return False, "git: subcommand %r not allowed" % sub
     opts = [a for a in rest if a.startswith("-")]
     pos = [a for a in rest if not a.startswith("-")]
-    if sub == "worktree":
-        return OK if rest[:1] == ["list"] and all(a in ("list", "--porcelain", "-v") for a in rest) else (
-            False, "git worktree: only 'list' allowed")
-    if sub == "branch":
-        if any(a not in GIT_BRANCH_FLAGS for a in opts):
-            return False, "git branch: only listing flags allowed"
-        if pos and not ({"--list", "-l"} & set(opts)):
-            return False, "git branch: positional argument requires --list"
-        return OK
-    if sub == "remote":
-        if rest in ([], ["-v"]) or (len(rest) == 2 and rest[0] in ("get-url", "show") and not rest[1].startswith("-")):
-            return OK
-        return False, "git remote: only -v, get-url, show allowed"
-    if sub == "config":
-        if any(a not in GIT_CONFIG_FLAGS for a in opts):
-            return False, "git config: only read flags allowed"
-        if pos and not ({"--get", "--get-all"} & set(opts)):
-            return False, "git config: positional argument requires --get/--get-all"
-        return OK
-    if sub == "tag":
-        if any(a not in GIT_TAG_FLAGS for a in opts) or not ({"-l", "--list"} & set(opts)):
-            return False, "git tag: --list required, no other flags"
-        return OK
-    return False, "git: subcommand %r not allowed" % sub
+    return check(rest, opts, pos)
 
 
 def _check_gh(args: List[str]) -> Result:
