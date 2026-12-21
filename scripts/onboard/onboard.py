@@ -397,11 +397,10 @@ def _sync_path_error(entry: str) -> Optional[str]:
     return None
 
 
-def _sync(table: Optional[Dict[str, Any]]) -> List[str]:
-    """Errors for an optional [sync] table; a missing table or key is fine, it falls back to its default."""
+def _sync_string_errors(table: Dict[str, Any]) -> List[str]:
     errors: List[str] = []
     for key in SYNC_STRING_KEYS:
-        if key not in (table or {}):
+        if key not in table:
             continue
         raw = table[key]
         if not isinstance(raw, str):
@@ -412,8 +411,13 @@ def _sync(table: Optional[Dict[str, Any]]) -> List[str]:
             errors.append("sync.%s is empty (remove the key to use the default)" % key)
         elif PLACEHOLDER_RE.search(raw):
             errors.append("sync.%s must not contain a {{PLACEHOLDER}}" % key)
+    return errors
+
+
+def _sync_list_errors(table: Dict[str, Any]) -> List[str]:
+    errors: List[str] = []
     for key in SYNC_LIST_KEYS:
-        if key not in (table or {}):
+        if key not in table:
             continue
         raw = table[key]
         if not isinstance(raw, list) or not all(isinstance(i, str) for i in raw):
@@ -425,8 +429,15 @@ def _sync(table: Optional[Dict[str, Any]]) -> List[str]:
                 errors.append("sync.%s %s" % (key, problem))
             elif PLACEHOLDER_RE.search(entry):
                 errors.append("sync.%s must not contain a {{PLACEHOLDER}}" % key)
+    return errors
+
+
+def _sync(table: Optional[Dict[str, Any]]) -> List[str]:
+    """Errors for an optional [sync] table; a missing table or key is fine, it falls back to its default."""
+    table = table or {}
+    errors = _sync_string_errors(table) + _sync_list_errors(table)
     for key in SYNC_BOOL_KEYS:
-        if key in (table or {}) and not isinstance(table[key], bool):
+        if key in table and not isinstance(table[key], bool):
             errors.append("sync.%s must be true or false" % key)
     return errors
 
@@ -521,15 +532,8 @@ def _check_config(root: Path, errors: List[str], warnings: List[str]) -> str:
     return prefix
 
 
-def check(root: Path) -> Dict[str, Any]:
-    """In template mode (YAB itself) unfilled placeholders, template artifacts and empty config are expected."""
-    errors: List[str] = []
-    template_mode = _template_mode(root, errors)
-    untracked = _untracked_problem(root, scan_content=not template_mode)
-    if untracked:
-        errors.append(untracked)
-    warnings: List[str] = []
-    placeholders: Dict[str, List[str]] = {}
+def _placeholders_by_file(root: Path) -> Dict[str, List[str]]:
+    found_by_file: Dict[str, List[str]] = {}
     for rel in _tracked_files(root):
         if not _scanned(rel):
             continue
@@ -539,10 +543,13 @@ def check(root: Path) -> Dict[str, Any]:
             continue
         found = sorted(set(PLACEHOLDER_RE.findall(text or "")))
         if found:
-            placeholders[rel] = found
-    if placeholders and not template_mode:
-        errors.append("%d file(s) still contain {{...}} placeholders" % len(placeholders))
-    texts = {}
+            found_by_file[rel] = found
+    return found_by_file
+
+
+def _check_artifacts(root: Path, template_mode: bool, errors: List[str]) -> Dict[str, str]:
+    """Report problems with the required artifacts; return the text of those that are filled in."""
+    texts: Dict[str, str] = {}
     for rel in ARTIFACTS:
         p = root / rel
         if not p.is_file():
@@ -560,6 +567,42 @@ def check(root: Path) -> Dict[str, Any]:
                 errors.append("%s still contains <...> template tokens (e.g. %s)" % (rel, tokens[0]))
         elif not template_mode:
             errors.append("%s is still a template" % rel)
+    return texts
+
+
+def _check_stack_coverage(texts: Dict[str, str], errors: List[str]) -> None:
+    if "docs/TECH_STACK.md" not in texts:
+        return
+    langs = _languages(texts["docs/TECH_STACK.md"])
+    if not langs:
+        errors.append("docs/TECH_STACK.md has no ## Languages table rows")
+    base = _strip_comments(_section(texts.get("docs/CODE_STYLE.md", ""), "Base standard"))
+    for lang in langs if "docs/CODE_STYLE.md" in texts else []:
+        if not _mentions(base, lang):
+            errors.append("CODE_STYLE Base standard does not cover TECH_STACK language %s" % lang)
+
+
+def _note_prefix_warnings(root: Path, prefix: Optional[str]) -> List[str]:
+    notes = root / NOTES_DIR
+    if not (prefix and valid_prefix(prefix) and notes.is_dir()):
+        return []
+    pat = re.compile(r"^%s-\d+" % re.escape(prefix))
+    return ["note %s does not match prefix %s-N" % (n.name, prefix)
+            for n in sorted(notes.glob("*.md")) if n.name not in NOTES_SKIP and not pat.match(n.name)]
+
+
+def check(root: Path) -> Dict[str, Any]:
+    """In template mode (YAB itself) unfilled placeholders, template artifacts and empty config are expected."""
+    errors: List[str] = []
+    template_mode = _template_mode(root, errors)
+    untracked = _untracked_problem(root, scan_content=not template_mode)
+    if untracked:
+        errors.append(untracked)
+    warnings: List[str] = []
+    placeholders = _placeholders_by_file(root)
+    if placeholders and not template_mode:
+        errors.append("%d file(s) still contain {{...}} placeholders" % len(placeholders))
+    texts = _check_artifacts(root, template_mode, errors)
     if not template_mode and _template_readme(root):
         errors.append('README.md is still the YAB template README ("%s"): write the project\'s own' % TEMPLATE_README_TITLE)
     config_errors: List[str] = []
@@ -568,20 +611,8 @@ def check(root: Path) -> Dict[str, Any]:
     if not template_mode:
         errors.extend(config_errors)
         warnings.extend(config_warnings)
-    if "docs/TECH_STACK.md" in texts:
-        langs = _languages(texts["docs/TECH_STACK.md"])
-        if not langs:
-            errors.append("docs/TECH_STACK.md has no ## Languages table rows")
-        base = _strip_comments(_section(texts.get("docs/CODE_STYLE.md", ""), "Base standard"))
-        for lang in langs if "docs/CODE_STYLE.md" in texts else []:
-            if not _mentions(base, lang):
-                errors.append("CODE_STYLE Base standard does not cover TECH_STACK language %s" % lang)
-    notes = root / NOTES_DIR
-    if prefix and valid_prefix(prefix) and notes.is_dir():
-        pat = re.compile(r"^%s-\d+" % re.escape(prefix))
-        for n in sorted(notes.glob("*.md")):
-            if n.name not in NOTES_SKIP and not pat.match(n.name):
-                warnings.append("note %s does not match prefix %s-N" % (n.name, prefix))
+    _check_stack_coverage(texts, errors)
+    warnings.extend(_note_prefix_warnings(root, prefix))
     return {
         "ok": not errors,
         "template_mode": template_mode,
@@ -681,16 +712,8 @@ def values_for(root: Path) -> Dict[str, str]:
     return _values(project, pm, tools)
 
 
-def apply(root: Path) -> Dict[str, Any]:
-    """Plan everything (reads, validation) before the first write; each file is then replaced atomically.
-
-    Sentinel last: if a write fails midway, the files already written are whole and a re-run finishes the job.
-    """
-    if _template_mode(root, []):
-        raise Refused("this is the YAB template itself (.yab-template, origin is YAB): apply would fill it in; refusing")
-    untracked = _untracked_problem(root)
-    if untracked:
-        raise Refused(untracked)
+def _validated_config(root: Path) -> Tuple[Dict[str, str], bool, List[str], Optional[str]]:
+    """The placeholder values, keep_licence, warnings and the planned .mcp.json; raises on any config error."""
     project, providers, table, release_table, sync_table = _read_config(root)
     pm, pm_error = _pm(providers)
     if pm_error:
@@ -708,13 +731,14 @@ def apply(root: Path) -> Dict[str, Any]:
     warnings.extend(_unknown_keys(table, "tools", TOOL_KEYS))
     warnings.extend(_unknown_keys(release_table, "release", RELEASE_KEYS))
     warnings.extend(_unknown_keys(sync_table, "sync", SYNC_KEYS))
-    mcp = _plan_mcp(root, pm)
-    sentinel = root / ".yab-template"
-    sentinel_deleted = os.path.lexists(sentinel) and not sentinel.is_dir()
+    return values, keep_licence, warnings, _plan_mcp(root, pm)
+
+
+def _plan_edits(root: Path, values: Dict[str, str]) -> Tuple[Dict[str, str], Dict[str, List[str]]]:
+    """The rendered text of every tracked file that changes, and the placeholders left in each file."""
     edits: Dict[str, str] = {}
     unresolved: Dict[str, List[str]] = {}
-    tracked = _tracked_files(root)
-    for rel in tracked:
+    for rel in _tracked_files(root):
         if not _scanned(rel):
             continue
         try:
@@ -729,6 +753,23 @@ def apply(root: Path) -> Dict[str, Any]:
         left = sorted(set(PLACEHOLDER_RE.findall(new)))
         if left:
             unresolved[rel] = left
+    return edits, unresolved
+
+
+def apply(root: Path) -> Dict[str, Any]:
+    """Plan everything (reads, validation) before the first write; each file is then replaced atomically.
+
+    Sentinel last: if a write fails midway, the files already written are whole and a re-run finishes the job.
+    """
+    if _template_mode(root, []):
+        raise Refused("this is the YAB template itself (.yab-template, origin is YAB): apply would fill it in; refusing")
+    untracked = _untracked_problem(root)
+    if untracked:
+        raise Refused(untracked)
+    values, keep_licence, warnings, mcp = _validated_config(root)
+    sentinel = root / ".yab-template"
+    sentinel_deleted = os.path.lexists(sentinel) and not sentinel.is_dir()
+    edits, unresolved = _plan_edits(root, values)
     for rel, text in edits.items():
         _write_atomic(root / rel, text)
     if mcp == "":
