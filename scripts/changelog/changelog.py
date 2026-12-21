@@ -13,7 +13,7 @@ Usage:
         # (from F, omitted when empty) and `### Changes`; comments and subheadings stay, and an `## [Unreleased]` left empty is removed
     python3 scripts/changelog/changelog.py notes <path> X.Y.Z                  # that release's notes, plain text
 
-Line grammar (skills/manage/ship/resources/changelog-tags.md):
+Line grammar (skills/manage/merge-pr/resources/changelog-tags.md):
     - <ID>: <summary> (PR #N) [tag]... <MAJOR|MINOR|PATCH> flags: <name>, <name>   (mark and flags as the rules require)
     The optional PR reference may also be `(PR owner/repo#N)` (two-repo sessions); it is part of the summary.
 

@@ -1,5 +1,5 @@
 ---
-name: ship
+name: merge-pr
 effort: RAPID
 reasoning: TACTICAL
 output_style: CONCISE
@@ -31,7 +31,7 @@ Move each issue linked to the PR/MR to **Done** (or the equivalent closed state)
 
 ### 2. Add a CHANGELOG line
 
-Append one line after the last `- ` line of the `## [Unreleased]` section of `docs/CHANGELOG.md`: the real heading at the start of a line, outside any HTML comment. The indented `## [Unreleased]` in the footer comment is only a format example; never write there. If the real heading is absent, create it right after the intro's first `---` rule. The grammar and tags are in `skills/manage/ship/resources/changelog-tags.md`:
+Append one line after the last `- ` line of the `## [Unreleased]` section of `docs/CHANGELOG.md`: the real heading at the start of a line, outside any HTML comment. The indented `## [Unreleased]` in the footer comment is only a format example; never write there. If the real heading is absent, create it right after the intro's first `---` rule. The grammar and tags are in `skills/manage/merge-pr/resources/changelog-tags.md`:
 
 ```markdown
 ## [Unreleased]
@@ -103,7 +103,7 @@ The merge method does not affect releases: `/prepare-release` finds the release 
 2. Merge the code PR, with the merge-method check run against the code repo (`gh repo view <code-slug> ...`, `gh pr merge <N> -R <code-slug> ...`).
 3. Only after that succeeds, merge the tracking PR the same way in the tracking repo.
 
-If the tracking-PR merge fails after the code PR merged, re-run only the tracking-PR merge; never repeat ship steps 1–4, which would add a second CHANGELOG line.
+If the tracking-PR merge fails after the code PR merged, re-run only the tracking-PR merge; never repeat merge-pr steps 1–4, which would add a second CHANGELOG line.
 
 ### 6. Report back
 

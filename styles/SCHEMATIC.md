@@ -129,7 +129,7 @@ plan :: Issue → Plan
 
 **A workflow pipeline:**
 ```
-workflow = analyze >> plan >>= implement >>= (review ∧ audit) >>= ship
+workflow = analyze >> plan >>= implement >>= (review ∧ audit) >>= merge-pr
 ```
 
 **Conditional logic:**

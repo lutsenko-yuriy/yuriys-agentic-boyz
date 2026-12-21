@@ -25,8 +25,8 @@ Full product specifications: docs/PRODUCT_SPEC.md
 | docs/experiments/README.md | Experiment registry index — one `.md` file per experiment |
 | docs/knowledge/README.md | Project knowledge base — vault layout, per-ticket file format, how `/note` and `/debrief` write entries |
 | docs/knowledge/decisions/README.md | ADR registry index — one `.md` file per standing decision, discoverable independent of the ticket that produced it |
-| docs/workflows/FEATURE.md | Step-by-step feature development workflow — TDD cycle, branching, PR/MR, ship, and ticket state rules |
-| docs/workflows/TROUBLESHOOT.md | Reactive workflow for bugs, CI failures, and infrastructure issues — investigate, ticket, fix, ship |
+| docs/workflows/FEATURE.md | Step-by-step feature development workflow — TDD cycle, branching, PR/MR, merge, and ticket state rules |
+| docs/workflows/TROUBLESHOOT.md | Reactive workflow for bugs, CI failures, and infrastructure issues — investigate, ticket, fix, merge |
 | docs/workflows/RESEARCH.md | Step-by-step workflow for research-only tickets — alternatives survey, constraint evaluation, debrief |
 | docs/workflows/POSTMORTEM.md | Post-fix root-cause investigation workflow — reconstructing when/why a shipped bug was introduced, after `TROUBLESHOOT.md` produced the fix |
 | docs/workflows/MULTI_WU.md | Multi-WU ticket appendix to `FEATURE.md` — WU-splitting guidelines, pre-implementation WU types, branch/PR-per-WU rules, WU cycle |
@@ -37,7 +37,7 @@ Full product specifications: docs/PRODUCT_SPEC.md
 | skills/configure/skill-creator/SKILL.md | Two-mode skill: create a new skill (guided wizard) or refactor an existing one into lean SKILL.md + resources |
 | skills/configure/style/SKILL.md | Switch communication style: DETAILED, CONCISE, or SCHEMATIC |
 | skills/manage/summarize/SKILL.md | Session-start: fetch and display the backlog |
-| skills/manage/ship/SKILL.md | Post-merge housekeeping: close issues, add a marked CHANGELOG line under [Unreleased], update docs, merge |
+| skills/manage/merge-pr/SKILL.md | Post-merge housekeeping: close issues, add a marked CHANGELOG line under [Unreleased], update docs, merge |
 | skills/manage/prepare-release/SKILL.md | Cut a release: select [Unreleased] lines, draft release notes, propose the version from the semver marks, then release commit, `vX.Y.Z` tag, release job and flags after the user's "go" |
 | skills/manage/debrief/SKILL.md | Post-ticket retrospective: structured dialog → workflow improvements + knowledge base entry |
 | skills/manage/note/SKILL.md | Capture a quick observation mid-session into `docs/knowledge/notes/` |
@@ -74,7 +74,7 @@ See `docs/CODE_STYLE.md` for the full rules.
 
 ## Versioning
 
-Never bump the version in a PR/MR: `/ship` adds a marked line under `## [Unreleased]` in `CHANGELOG.md`, and only `/prepare-release` bumps the version, when a release is cut.
+Never bump the version in a PR/MR: `/merge-pr` adds a marked line under `## [Unreleased]` in `CHANGELOG.md`, and only `/prepare-release` bumps the version, when a release is cut.
 CI handles build numbers automatically — do not touch.
 Details: @docs/VERSIONING.md
 

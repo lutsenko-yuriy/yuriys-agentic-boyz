@@ -530,37 +530,37 @@ class RegistrationTest(unittest.TestCase):
         self.assertIn("/onboard", calibrate_row)
 
 
-class ShipChangelogTest(unittest.TestCase):
-    SHIP = ROOT / "skills" / "manage" / "ship"
+class MergePrChangelogTest(unittest.TestCase):
+    MERGE_PR = ROOT / "skills" / "manage" / "merge-pr"
 
-    def ship_text(self):
-        return text_of([self.SHIP / "SKILL.md"] + sorted((self.SHIP / "resources").glob("*.md")))
+    def merge_pr_text(self):
+        return text_of([self.MERGE_PR / "SKILL.md"] + sorted((self.MERGE_PR / "resources").glob("*.md")))
 
     def test_named_changelog_subcommands_exist(self):
-        named = set(re.findall(r"changelog\.py (\w+)", self.ship_text()))
+        named = set(re.findall(r"changelog\.py (\w+)", self.merge_pr_text()))
         self.assertIn("lint", named)
         self.assertLessEqual(named, set(changelog.SUBCOMMANDS))
 
-    def test_ship_writes_unreleased_and_never_bumps(self):
-        text = (self.SHIP / "SKILL.md").read_text(encoding="utf-8")
+    def test_merge_pr_writes_unreleased_and_never_bumps(self):
+        text = (self.MERGE_PR / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("## [Unreleased]", text)
         self.assertNotRegex(text, r"(?im)^#+ .*bump the version")
         self.assertNotRegex(text, r"(?m)^## \[X\.Y\.Z\]")  # no numbered heading template
 
-    def test_ship_never_writes_inside_the_footer_comment(self):
-        step = (self.SHIP / "SKILL.md").read_text(encoding="utf-8").split("### 2.")[1].split("### 3.")[0]
+    def test_merge_pr_never_writes_inside_the_footer_comment(self):
+        step = (self.MERGE_PR / "SKILL.md").read_text(encoding="utf-8").split("### 2.")[1].split("### 3.")[0]
         self.assertIn("outside any HTML comment", step)
 
     def test_tag_table_lists_every_tag(self):
-        table = (self.SHIP / "resources" / "changelog-tags.md").read_text(encoding="utf-8")
+        table = (self.MERGE_PR / "resources" / "changelog-tags.md").read_text(encoding="utf-8")
         for tag in changelog.TAGS:
             self.assertIn("`[%s]`" % tag, table)
         for mark in changelog.MARKS:
             self.assertIn(mark, table)
 
 
-    def test_ship_prefers_merge_commits_and_falls_back(self):
-        text = (self.SHIP / "SKILL.md").read_text(encoding="utf-8")
+    def test_merge_pr_prefers_merge_commits_and_falls_back(self):
+        text = (self.MERGE_PR / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("gh repo view --json mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed", text)
         merge, squash, rebase = (text.index("gh pr merge {number} --%s --delete-branch" % m)
                                  for m in ("merge", "squash", "rebase"))

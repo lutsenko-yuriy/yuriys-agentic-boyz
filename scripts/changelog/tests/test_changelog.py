@@ -179,7 +179,7 @@ class RealFilesTest(unittest.TestCase):
         self.assertEqual([], changelog.lint((ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")))
 
     def test_footer_examples_are_not_literal_headings(self):
-        # /ship must never take an example inside the footer comment for the real ## [Unreleased] heading.
+        # /merge-pr must never take an example inside the footer comment for the real ## [Unreleased] heading.
         text = (ROOT / "docs" / "CHANGELOG.md").read_text(encoding="utf-8")
         hidden = [raw for raw, shown in zip(text.splitlines(), changelog._blank_comments(text)) if raw != shown]
         self.assertTrue(hidden)

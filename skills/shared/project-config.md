@@ -60,7 +60,7 @@ When it is set (a path relative to this repo or starting with `~`, e.g. `../app`
 
 - Run git in the code repo as `git -C <code_repo_dir>`, and `gh` as `gh ... -R <code-slug>`, where `<code-slug>` is `gh repo view --json nameWithOwner -q .nameWithOwner` run in that directory. Tests, formatter and linter are the code repo's own commands, run there.
 - Issue IDs, the prefix and branch names are the tracking repo's: `feature/{{ISSUE_PREFIX}}-XX-<desc>` in both repos.
-- Each ticket has two PRs. The **code PR** says `Part of <tracking-slug>#N`, never `Closes`: `/ship` closes the issue. The **tracking PR**, on the same branch name in the tracking repo, carries the CHANGELOG line, BACKLOG and notes.
+- Each ticket has two PRs. The **code PR** says `Part of <tracking-slug>#N`, never `Closes`: `/merge-pr` closes the issue. The **tracking PR**, on the same branch name in the tracking repo, carries the CHANGELOG line, BACKLOG and notes.
 - The CHANGELOG cites the code PR as `(PR <code-slug>#N)`.
 - When the code repo is the template these skills come from, the session runs the tracking repo's synced copy of each skill, not the one being edited.
 
