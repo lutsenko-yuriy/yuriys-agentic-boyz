@@ -44,7 +44,7 @@ This project describes what each skill needs from a model using two axes: **Effo
 | `analyze` | FOCUSED | ARCHITECTURAL | Cross-cutting analytics reasoning scoped to one feature |
 | `experiment` | FOCUSED | ARCHITECTURAL | Design a product experiment: hypothesis, metrics, variant spec |
 | `implement` | FOCUSED | TACTICAL | Implement a scoped work unit correctly and completely |
-| `ship` | RAPID | TACTICAL | Structured housekeeping: close issues, add a marked CHANGELOG line, update docs, merge |
+| `merge-pr` | RAPID | TACTICAL | Structured housekeeping: close issues, add a marked CHANGELOG line, update docs, merge |
 | `prepare-release` | FOCUSED | TACTICAL | Release dialog: select lines, draft notes, version, tag, job and flags; runs inline in the session |
 | `propose-yab` | FOCUSED | ARCHITECTURAL | Generalise local workflow changes and group them into proposal issues; runs inline in the session |
 | `sync-yab` | FOCUSED | ARCHITECTURAL | Merge template-owned files against the last synced tag and resolve conflicts; runs inline in the session |

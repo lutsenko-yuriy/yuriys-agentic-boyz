@@ -3,7 +3,7 @@ name: implement
 effort: FOCUSED
 reasoning: TACTICAL
 output_style: CONCISE
-description: Implement a work unit from an approved plan. Given a PM issue ID, fetches the plan comment, follows strict TDD (red → green → refactor), creates the feature branch, runs tests and linting, commits with a style-only commit first, pushes, and opens a PR/MR. Does not merge — that is the `ship` skill's job.
+description: Implement a work unit from an approved plan. Given a PM issue ID, fetches the plan comment, follows strict TDD (red → green → refactor), creates the feature branch, runs tests and linting, commits with a style-only commit first, pushes, and opens a PR/MR. Does not merge — that is the `merge-pr` skill's job.
 ---
 
 The project management tool is **{{PM_TOOL}}**. The Git host is **{{GIT_HOST}}**. The issue identifier prefix is **{{ISSUE_PREFIX}}**.
@@ -94,7 +94,7 @@ If your changes affect architecture or user-visible functionality, **do not upda
 
 Both can be requested simultaneously. Only proceed after the orchestrator confirms those updates are committed.
 
-Never update `docs/BACKLOG.md` or `docs/CHANGELOG.md` — those are owned by the `ship` skill.
+Never update `docs/BACKLOG.md` or `docs/CHANGELOG.md` — those are owned by the `merge-pr` skill.
 
 ### 9. Format
 
@@ -183,7 +183,7 @@ Return: what was built, PR/MR number and URL, test results, any deviations from 
 - **TDD is non-negotiable.** Tests must be red before implementation starts.
 - **No plan = no code.** Stop and escalate if the plan comment is missing.
 - **Do not touch version files** — only `/prepare-release` changes the version, confirmed by the user (`docs/VERSIONING.md`).
-- **Do not merge** — that is the `ship` skill's responsibility.
+- **Do not merge** — that is the `merge-pr` skill's responsibility.
 - **Do not update `docs/ARCHITECTURE.md` or `docs/PRODUCT_SPEC.md` directly** — delegate as described in step 8.
 - Fix all test and lint failures before opening the PR/MR. Never leave the build red.
 - Before every commit, confirm from the exit status that the test command passed; truncated output can't show that (`| tail` hides a failing status).

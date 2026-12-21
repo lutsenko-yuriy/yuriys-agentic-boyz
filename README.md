@@ -15,7 +15,7 @@ User-facing feature
         └─▶ plan — produces implementation plan, waits for approval
                └─▶ implement — TDD, opens PR/MR
                       └─▶ review + audit — parallel review (architectural + runtime)
-                             └─▶ ship — closes issues, adds a CHANGELOG line, regenerates docs, merges PR/MR
+                             └─▶ merge-pr — closes issues, adds a CHANGELOG line, regenerates docs, merges PR/MR
 
 Release (whenever you choose)
   └─▶ prepare-release — selects merged changes, drafts release notes, bumps the version, tags, publishes
@@ -63,7 +63,7 @@ After onboarding, commit and push the result before collaborators clone; otherwi
 
 ## What's included
 
-- `skills/`: `configure` (onboard, calibrate, style, skill-creator, migrate-provider), `design` (brief, analyze, plan, research, experiment), `build` (implement), `verify` (review, audit, draft-scenarios), `manage` (summarize, ship, prepare-release, sync-yab, propose-yab, debrief, note, checkup)
+- `skills/`: `configure` (onboard, calibrate, style, skill-creator, migrate-provider), `design` (brief, analyze, plan, research, experiment), `build` (implement), `verify` (review, audit, draft-scenarios), `manage` (summarize, merge-pr, prepare-release, sync-yab, propose-yab, debrief, note, checkup)
 - `.claude/commands/`: one slash-command stub per skill
 - `styles/`: DETAILED, CONCISE, SCHEMATIC communication styles
 - `scripts/onboard/`: onboarding helper, gate hooks and tests

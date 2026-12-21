@@ -135,5 +135,5 @@ If the user abandoned in step 3:
 - Never ask more than one question per turn.
 - Never discuss implementation, architecture, or data models.
 - Never create a ticket until the idea is unambiguous and coherent.
-- Never update the product spec (`docs/PRODUCT_SPEC.md`) — that is deferred to the post-implementation doc update in `ship`.
-- Never update the backlog or changelog — those are owned by the `ship` skill.
+- Never update the product spec (`docs/PRODUCT_SPEC.md`) — that is deferred to the post-implementation doc update in `merge-pr`.
+- Never update the backlog or changelog — those are owned by the `merge-pr` skill.
