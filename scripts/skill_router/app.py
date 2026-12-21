@@ -21,58 +21,49 @@ def _make_provider(role_or_name: str, cfg: Config):
     return cls.from_config(cfg.provider_settings.get(name, {})), None
 
 
-def run(argv: list[str]) -> int:
+class _Abort(Exception):
+    """Stop the run with this exit code, after the message has been printed."""
+
+    def __init__(self, code: int):
+        super().__init__(code)
+        self.code = code
+
+
+def _fail(message: str, code: int = 2) -> "_Abort":
+    print(f"[skill_router] {message}", file=sys.stderr)
+    return _Abort(code)
+
+
+def _parse_args(argv: list[str]) -> tuple[str, str]:
     if len(argv) < 2:
         print("Usage: skill_router <skill_path> [--args <extra>]", file=sys.stderr)
-        return 2
-
-    skill_path = argv[1]
+        raise _Abort(2)
     extra_args = ""
     if "--args" in argv:
-        idx = argv.index("--args")
-        extra_args = " ".join(argv[idx + 1:]).strip()
+        extra_args = " ".join(argv[argv.index("--args") + 1:]).strip()
+    return argv[1], extra_args
 
-    if not Path(skill_path).exists():
-        print(f"[skill_router] Skill file not found: {skill_path}", file=sys.stderr)
-        return 2
 
-    effort, reasoning, needs_session_tools, context, tool_groups, max_turns, body = read_frontmatter(skill_path)
-    if not effort or not reasoning:
-        print(f"[skill_router] Could not parse frontmatter in {skill_path}", file=sys.stderr)
-        return 2
-
-    if needs_session_tools:
-        print(
-            f"[skill_router] {skill_path} requires session tools (MCP/Bash/Edit) — "
-            "must run inside Claude Code, not via LM Studio",
-            file=sys.stderr,
+def _with_context(body: str, context: str, cfg: Config) -> str:
+    """Prepend the context provider's output to the skill body."""
+    provider, err = _make_provider(context, cfg)
+    if err:
+        raise _fail(err)
+    if not all(hasattr(provider, m) for m in ("fetch_context", "format_context")):
+        raise _fail(
+            f"Provider '{provider.group_name}' (from context '{context}') "
+            "does not supply context — run this skill inside Claude Code"
         )
-        return 2
+    err = provider.validate()
+    if err:
+        raise _fail(err)
+    try:
+        return f"{provider.format_context(provider.fetch_context())}\n\n{body}"
+    except Exception as e:
+        raise _fail(f"Failed to fetch context: {e}", 1)
 
-    cfg = load_config()
 
-    if context:
-        ctx_provider, err = _make_provider(context, cfg)
-        if err:
-            print(f"[skill_router] {err}", file=sys.stderr)
-            return 2
-        if not all(hasattr(ctx_provider, m) for m in ("fetch_context", "format_context")):
-            print(
-                f"[skill_router] Provider '{ctx_provider.group_name}' (from context '{context}') "
-                "does not supply context — run this skill inside Claude Code",
-                file=sys.stderr,
-            )
-            return 2
-        err = ctx_provider.validate()
-        if err:
-            print(f"[skill_router] {err}", file=sys.stderr)
-            return 2
-        try:
-            body = f"{ctx_provider.format_context(ctx_provider.fetch_context())}\n\n{body}"
-        except Exception as e:
-            print(f"[skill_router] Failed to fetch context: {e}", file=sys.stderr)
-            return 1
-
+def _tool_providers(tool_groups: list[str], cfg: Config) -> list:
     providers = []
     for group in tool_groups:
         provider, err = _make_provider(group, cfg)
@@ -81,26 +72,47 @@ def run(argv: list[str]) -> int:
             continue
         err = provider.validate()
         if err:
-            print(f"[skill_router] {err}", file=sys.stderr)
-            return 2
+            raise _fail(err)
         providers.append(provider)
+    return providers
+
+
+def _run(argv: list[str]) -> int:
+    skill_path, extra_args = _parse_args(argv)
+    if not Path(skill_path).exists():
+        raise _fail(f"Skill file not found: {skill_path}")
+
+    effort, reasoning, needs_session_tools, context, tool_groups, max_turns, body = read_frontmatter(skill_path)
+    if not effort or not reasoning:
+        raise _fail(f"Could not parse frontmatter in {skill_path}")
+    if needs_session_tools:
+        raise _fail(
+            f"{skill_path} requires session tools (MCP/Bash/Edit) — "
+            "must run inside Claude Code, not via LM Studio"
+        )
+
+    cfg = load_config()
+    if context:
+        body = _with_context(body, context, cfg)
+    providers = _tool_providers(tool_groups, cfg)
 
     model_name = lookup_lmstudio_model(effort, reasoning, cfg.model_tiers_path)
     if not model_name:
-        print(f"[skill_router] No lm-studio mapping for {effort}+{reasoning}", file=sys.stderr)
-        return 2
-
+        raise _fail(f"No lm-studio mapping for {effort}+{reasoning}")
     if not model_loaded(model_name):
-        print(f"[skill_router] LM Studio unavailable or model not loaded: {model_name}", file=sys.stderr)
-        return 1
+        raise _fail(f"LM Studio unavailable or model not loaded: {model_name}", 1)
 
     api_model_name = normalize_model_name(model_name)
     prompt = f"{body}\n\n---\n\n{extra_args}" if extra_args else body
-
     if providers:
-        registry = ProviderRegistry(providers)
-        success = chat_completion_with_tools(api_model_name, prompt, registry, max_turns=max_turns)
+        success = chat_completion_with_tools(api_model_name, prompt, ProviderRegistry(providers), max_turns=max_turns)
     else:
         success = stream_completion(api_model_name, prompt)
-
     return 0 if success else 1
+
+
+def run(argv: list[str]) -> int:
+    try:
+        return _run(argv)
+    except _Abort as stop:
+        return stop.code
