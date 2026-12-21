@@ -87,6 +87,62 @@ class CiRunnerTests(unittest.TestCase):
                 with self.subTest(path.name, runner=runner):
                     self.assertFalse(runner.endswith("-latest"), "%s: pin %s to a versioned image" % (path.name, runner))
 
+DISCOVER_RE = re.compile(r"unittest discover\b[^\n]*?\s-s\s+(\S+)")
+
+
+def discovery_starts(workflow_text):
+    """The `-s <dir>` start directories of every `unittest discover` call in a workflow."""
+    return [Path(start) for start in DISCOVER_RE.findall(workflow_text)]
+
+
+def test_folders(scripts_dir):
+    """Every folder under scripts_dir holding a test_*.py, relative to scripts_dir's parent."""
+    root = scripts_dir.parent
+    return sorted({path.parent.relative_to(root) for path in scripts_dir.rglob("test_*.py")})
+
+
+def uncovered(folders, starts):
+    """Test folders that no discovery start directory equals or contains."""
+    return [f for f in folders if not any(f == s or s in f.parents for s in starts)]
+
+
+class CiCoverageHelperTests(unittest.TestCase):
+    def test_start_directories_are_read_from_discover_calls(self):
+        text = "run: python -W error -m unittest discover -s scripts/a/tests -t .\nrun: python3 -m unittest discover -t . -s scripts/b -v"
+        self.assertEqual([Path("scripts/a/tests"), Path("scripts/b")], discovery_starts(text))
+
+    def test_other_dash_s_flags_are_ignored(self):
+        self.assertEqual([], discovery_starts("run: pip install -s foo"))
+
+    def test_folder_equal_to_a_start_is_covered(self):
+        self.assertEqual([], uncovered([Path("scripts/a/tests")], [Path("scripts/a/tests")]))
+
+    def test_folder_below_a_start_is_covered(self):
+        self.assertEqual([], uncovered([Path("scripts/a/core/tests")], [Path("scripts/a")]))
+
+    def test_folder_beside_a_start_is_uncovered(self):
+        self.assertEqual([Path("scripts/a/core/tests")], uncovered([Path("scripts/a/core/tests")], [Path("scripts/a/tests")]))
+
+    def test_folder_with_no_start_is_uncovered(self):
+        self.assertEqual([Path("scripts/notes/tests")], uncovered([Path("scripts/notes/tests")], []))
+
+    def test_folders_are_found_by_their_test_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            (scripts / "a" / "tests").mkdir(parents=True)
+            (scripts / "a" / "tests" / "test_x.py").write_text("")
+            (scripts / "a" / "helper.py").write_text("")
+            self.assertEqual([Path("scripts/a/tests")], test_folders(scripts))
+
+
+class CiCoverageTests(unittest.TestCase):
+    """Every test folder under scripts/ is run by tests.yml (YD-17; yab-promo found 116 tests CI never ran)."""
+
+    def test_every_test_folder_is_under_a_discovery_start(self):
+        starts = discovery_starts((ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))
+        self.assertTrue(starts)
+        self.assertEqual([], uncovered(test_folders(ROOT / "scripts"), starts))
+
 
 class SentinelTests(unittest.TestCase):
     @template_only
