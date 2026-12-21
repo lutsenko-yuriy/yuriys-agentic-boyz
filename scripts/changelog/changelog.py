@@ -349,7 +349,7 @@ def notes(text: str, version: str) -> str:
     return "\n".join(out)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
     for name in SUBCOMMANDS:
@@ -365,7 +365,43 @@ def main(argv: Optional[List[str]] = None) -> int:
         if name == "cut":
             p.add_argument("--notes-file")
             p.add_argument("--date", default=datetime.date.today().isoformat())
-    args = parser.parse_args(argv)
+    return parser
+
+
+def _run_cut(args: argparse.Namespace, text: str) -> dict:
+    try:
+        notes_text = Path(args.notes_file).read_text(encoding="utf-8") if args.notes_file else ""
+    except (OSError, UnicodeDecodeError) as e:
+        raise ChangelogError(str(e))
+    new = cut(text, args.version, args.keep, notes_text, args.date, _parse_marks(args.mark))
+    with open(args.path, "w", encoding="utf-8", newline="") as f:
+        f.write(new)
+    return {"version": args.version, "moved": len(_scan(text)[1]) - len(set(args.keep)),
+            "kept": len(set(args.keep))}
+
+
+def _run_lint(text: str, notice: dict) -> int:
+    if notice:
+        print(json.dumps(dict(findings=[], **notice), ensure_ascii=False))
+        return 0
+    findings = lint(text)
+    print(json.dumps({"findings": findings}, indent=2, ensure_ascii=False))
+    return 1 if findings else 0
+
+
+def _run_json_command(args: argparse.Namespace, text: str) -> dict:
+    """The result of every subcommand that prints a JSON object, other than lint and notes."""
+    if args.cmd == "unreleased":
+        return unreleased(text)
+    if args.cmd == "propose":
+        return {"version": propose(text, args.current, args.keep, _parse_marks(args.mark))}
+    if args.cmd == "latest":
+        return {"version": latest(text)}
+    return _run_cut(args, text)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = _build_parser().parse_args(argv)
     try:
         with open(args.path, encoding="utf-8", newline="") as f:  # newline="": keep CRLF for cut
             text = f.read()
@@ -374,34 +410,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     notice = {} if format_of(text) else {"notice": NOTICE}
     if args.cmd == "lint":
-        if notice:
-            print(json.dumps(dict(findings=[], **notice), ensure_ascii=False))
-            return 0
-        findings = lint(text)
-        print(json.dumps({"findings": findings}, indent=2, ensure_ascii=False))
-        return 1 if findings else 0
+        return _run_lint(text, notice)
     try:
-        if args.cmd == "unreleased":
-            result = unreleased(text)
-        elif args.cmd == "propose":
-            result = {"version": propose(text, args.current, args.keep, _parse_marks(args.mark))}
-        elif args.cmd == "latest":
-            result = {"version": latest(text)}
-        elif args.cmd == "notes":
+        if args.cmd == "notes":
             body = notes(text, args.version)
             if body:
                 print(body)
             return 0
-        else:
-            try:
-                notes_text = Path(args.notes_file).read_text(encoding="utf-8") if args.notes_file else ""
-            except (OSError, UnicodeDecodeError) as e:
-                raise ChangelogError(str(e))
-            new = cut(text, args.version, args.keep, notes_text, args.date, _parse_marks(args.mark))
-            with open(args.path, "w", encoding="utf-8", newline="") as f:
-                f.write(new)
-            result = {"version": args.version, "moved": len(_scan(text)[1]) - len(set(args.keep)),
-                      "kept": len(set(args.keep))}
+        result = _run_json_command(args, text)
     except ChangelogError as e:
         error = {"error": str(e), "findings": e.findings} if e.findings else {"error": str(e)}
         print(json.dumps(dict(error, **notice), indent=2, ensure_ascii=False))
