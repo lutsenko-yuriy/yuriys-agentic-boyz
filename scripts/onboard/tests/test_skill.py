@@ -633,14 +633,18 @@ class PrepareReleaseTest(unittest.TestCase):
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("| skills/manage/prepare-release/SKILL.md |", agents)
         self.assertIn("/prepare-release", agents.split("## Versioning", 1)[1].split("\n## ", 1)[0])
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("prepare-release", readme.split("## Skill workflow", 1)[1].split("\n## ", 1)[0])
-        self.assertRegex(readme, r"`manage` \([^)]*prepare-release")
         self.assertRegex((ROOT / "docs" / "MODEL_TIERS.md").read_text(encoding="utf-8"),
                          r"\| `prepare-release` \| FOCUSED \| TACTICAL \|")
         tier_map = (ROOT / "skills" / "configure" / "calibrate" / "resources" / "skill-tier-map.md").read_text(encoding="utf-8")
         row = next(ln for ln in tier_map.splitlines() if ln.startswith("| FOCUSED | TACTICAL |"))
         self.assertIn("`prepare-release`", row)
+
+    @template_only
+    def test_template_readme_lists_it(self):
+        # Template-only: an onboarded project's README is its own.
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("prepare-release", readme.split("## Skill workflow", 1)[1].split("\n## ", 1)[0])
+        self.assertRegex(readme, r"`manage` \([^)]*prepare-release")
 
     def test_feature_toggle_gate_names_the_changelog_flag(self):
         gate = (ROOT / "docs" / "workflows" / "FEATURE.md").read_text(encoding="utf-8").split("4. **Feature toggle.**")[1]
