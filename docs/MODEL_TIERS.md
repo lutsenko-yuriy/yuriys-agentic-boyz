@@ -32,6 +32,8 @@ This project describes what each skill needs from a model using two axes: **Effo
 |---|---|---|---|
 | `calibrate` | THOROUGH | ARCHITECTURAL | Reasoning about model strengths requires the most capable model available |
 | `onboard` | FOCUSED | ARCHITECTURAL | Infers the stack across the repo and fixes project conventions; runs inline in the session |
+| `skill-creator` | FOCUSED | ARCHITECTURAL | Designs or restructures a skill into SKILL.md plus resources |
+| `migrate-provider` | RAPID | TACTICAL | Switches a tool role's provider in config without touching skills |
 | `style` | RAPID | MECHANICAL | Load and apply a communication style definition |
 
 ### Product skills — operate on the codebase and product
@@ -39,16 +41,22 @@ This project describes what each skill needs from a model using two axes: **Effo
 | Skill | Effort | Reasoning | Why |
 |---|---|---|---|
 | `plan` | THOROUGH | ARCHITECTURAL | Full codebase read, cross-file design decisions, long-horizon planning |
+| `checkup` | THOROUGH | ARCHITECTURAL | Walks code-quality dimensions across the whole repo |
 | `audit` | THOROUGH | TACTICAL | Exhaustive runtime, migration, and edge-case analysis |
 | `review` | FOCUSED | ARCHITECTURAL | Targeted architectural review of a PR/MR diff |
 | `analyze` | FOCUSED | ARCHITECTURAL | Cross-cutting analytics reasoning scoped to one feature |
 | `experiment` | FOCUSED | ARCHITECTURAL | Design a product experiment: hypothesis, metrics, variant spec |
+| `brief` | FOCUSED | ARCHITECTURAL | Scopes a feature into a ticket through a clarifying dialog |
+| `research` | FOCUSED | ARCHITECTURAL | Weighs cited evidence into a single synthesis |
+| `debrief` | FOCUSED | ARCHITECTURAL | Turns a ticket retrospective into workflow improvements |
 | `implement` | FOCUSED | TACTICAL | Implement a scoped work unit correctly and completely |
+| `draft-scenarios` | FOCUSED | TACTICAL | Writes red integration-test stubs from the ticket spec |
 | `merge-pr` | RAPID | TACTICAL | Structured housekeeping: close issues, add a marked CHANGELOG line, update docs, merge |
 | `prepare-release` | FOCUSED | TACTICAL | Release dialog: select lines, draft notes, version, tag, job and flags; runs inline in the session |
 | `propose-yab` | FOCUSED | ARCHITECTURAL | Generalise local workflow changes and group them into proposal issues; runs inline in the session |
 | `sync-yab` | FOCUSED | ARCHITECTURAL | Merge template-owned files against the last synced tag and resolve conflicts; runs inline in the session |
 | `summarize` | RAPID | MECHANICAL | Structured PM data fetch and format |
+| `note` | RAPID | MECHANICAL | Captures a quick observation into a templated note |
 
 ---
 
