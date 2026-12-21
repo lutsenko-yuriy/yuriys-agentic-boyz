@@ -87,6 +87,7 @@ class CiRunnerTests(unittest.TestCase):
                 with self.subTest(path.name, runner=runner):
                     self.assertFalse(runner.endswith("-latest"), "%s: pin %s to a versioned image" % (path.name, runner))
 
+
 DISCOVER_RE = re.compile(r"unittest discover\b[^\n]*?\s-s\s+(\S+)")
 
 
@@ -95,7 +96,7 @@ def discovery_starts(workflow_text):
     return [Path(start) for start in DISCOVER_RE.findall(workflow_text)]
 
 
-def test_folders(scripts_dir):
+def find_test_folders(scripts_dir):
     """Every folder under scripts_dir holding a test_*.py, relative to scripts_dir's parent."""
     root = scripts_dir.parent
     return sorted({path.parent.relative_to(root) for path in scripts_dir.rglob("test_*.py")})
@@ -104,6 +105,19 @@ def test_folders(scripts_dir):
 def uncovered(folders, starts):
     """Test folders that no discovery start directory equals or contains."""
     return [f for f in folders if not any(f == s or s in f.parents for s in starts)]
+
+
+def unpackaged(folders, starts, root):
+    """Covered test folders that discovery would skip: a folder from its start directory down lacks __init__.py."""
+    skipped = []
+    for folder in folders:
+        for start in starts:
+            if folder == start or start in folder.parents:
+                chain = [start] + [p for p in reversed(folder.parents) if start in p.parents] + ([folder] if folder != start else [])
+                if any(not (root / d / "__init__.py").exists() for d in chain):
+                    skipped.append(folder)
+                break
+    return skipped
 
 
 class CiCoverageHelperTests(unittest.TestCase):
@@ -132,7 +146,30 @@ class CiCoverageHelperTests(unittest.TestCase):
             (scripts / "a" / "tests").mkdir(parents=True)
             (scripts / "a" / "tests" / "test_x.py").write_text("")
             (scripts / "a" / "helper.py").write_text("")
-            self.assertEqual([Path("scripts/a/tests")], test_folders(scripts))
+            self.assertEqual([Path("scripts/a/tests")], find_test_folders(scripts))
+
+    def _tree(self, tmp, packages):
+        for rel in packages:
+            (Path(tmp) / rel).mkdir(parents=True, exist_ok=True)
+            (Path(tmp) / rel / "__init__.py").write_text("")
+
+    def test_folder_with_a_full_package_chain_is_discovered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self._tree(tmp, ["scripts/x", "scripts/x/sub", "scripts/x/sub/tests"])
+            self.assertEqual([], unpackaged([Path("scripts/x/sub/tests")], [Path("scripts/x")], Path(tmp)))
+
+    def test_folder_below_a_folder_without_init_is_skipped_by_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self._tree(tmp, ["scripts/x", "scripts/x/sub/tests"])
+            self.assertEqual([Path("scripts/x/sub/tests")], unpackaged([Path("scripts/x/sub/tests")], [Path("scripts/x")], Path(tmp)))
+
+    def test_start_folder_without_init_is_skipped_by_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "scripts/x/tests").mkdir(parents=True)
+            self.assertEqual([Path("scripts/x/tests")], unpackaged([Path("scripts/x/tests")], [Path("scripts/x/tests")], Path(tmp)))
+
+    def test_uncovered_folder_is_not_reported_as_unpackaged(self):
+        self.assertEqual([], unpackaged([Path("scripts/y/tests")], [Path("scripts/x")], Path("/nonexistent")))
 
 
 class CiCoverageTests(unittest.TestCase):
@@ -141,7 +178,11 @@ class CiCoverageTests(unittest.TestCase):
     def test_every_test_folder_is_under_a_discovery_start(self):
         starts = discovery_starts((ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))
         self.assertTrue(starts)
-        self.assertEqual([], uncovered(test_folders(ROOT / "scripts"), starts))
+        self.assertEqual([], uncovered(find_test_folders(ROOT / "scripts"), starts))
+
+    def test_every_covered_test_folder_is_a_package_chain_discovery_can_enter(self):
+        starts = discovery_starts((ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))
+        self.assertEqual([], unpackaged(find_test_folders(ROOT / "scripts"), starts, ROOT))
 
 
 class SentinelTests(unittest.TestCase):
