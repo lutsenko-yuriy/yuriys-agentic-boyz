@@ -41,7 +41,7 @@ registered in `scripts/skill_router/providers/__init__.py:PROVIDER_REGISTRY`.
 
 If not, inform the user:
 > Provider `<name>` is not yet implemented. To add it:
-> 1. Create `scripts/skill_router/providers/<name>/provider.py` with a class that implements `ToolProvider` (and `PMToolProvider` if it's a `pm` role).
+> 1. Create `scripts/skill_router/providers/<name>/provider.py` with a class that implements `ToolProvider` (for a `pm` role it also needs `fetch_context` and `format_context`).
 > 2. Register it in `scripts/skill_router/providers/__init__.py`.
 > 3. For a `pm` provider, also add it to `PM_TOOLS` in `scripts/onboard/onboard.py` (provider name → display name).
 > Then re-invoke this skill.
