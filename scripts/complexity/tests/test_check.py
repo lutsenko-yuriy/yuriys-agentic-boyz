@@ -1,6 +1,9 @@
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from complexity import check
 
@@ -113,6 +116,28 @@ class ViolationTests(unittest.TestCase):
         self.assertEqual(["<syntax error>"], [v.name for v in check.violations([self.root / "pkg"], 60, 30)])
 
 
+class UnreadableFileTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.path = Path(self._tmp.name) / "a.py"
+
+    def test_file_that_is_not_utf8_is_reported_not_a_crash(self):
+        self.path.write_bytes(b"x = '\xff\xfe'\n")
+        self.assertEqual(["<not utf-8>"], [v.name for v in check.violations([self.path], 60, 30)])
+
+    def test_value_error_from_the_parser_is_reported_not_a_crash(self):
+        # Python before 3.12 raises ValueError, not SyntaxError, for source with a null byte.
+        self.path.write_text("x = 1\n", encoding="utf-8")
+        with mock.patch.object(check, "function_metrics", side_effect=ValueError("null bytes")):
+            self.assertEqual(["<syntax error>"], [v.name for v in check.violations([self.path], 60, 30)])
+
+    def test_other_files_are_still_checked_after_an_unreadable_one(self):
+        self.path.write_bytes(b"\xff")
+        (self.path.parent / "b.py").write_text("def big():\n" + "    pass\n" * 70, encoding="utf-8")
+        self.assertEqual({"<not utf-8>", "big"}, {v.name for v in check.violations([self.path.parent], 60, 30)})
+
+
 class MainTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -121,8 +146,6 @@ class MainTests(unittest.TestCase):
 
     def run_main(self, source, *extra):
         (self.root / "a.py").write_text(source, encoding="utf-8")
-        import contextlib
-        import io
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = check.main([str(self.root), *extra])
@@ -141,8 +164,6 @@ class MainTests(unittest.TestCase):
         self.assertEqual(1, self.run_main("def f():\n" + "    pass\n" * 10, "--max-lines", "5")[0])
 
     def test_missing_path_exits_two(self):
-        import contextlib
-        import io
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(2, check.main([str(self.root / "nope")]))
 

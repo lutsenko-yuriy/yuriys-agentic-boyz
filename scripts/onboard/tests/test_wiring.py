@@ -185,6 +185,62 @@ class CiCoverageTests(unittest.TestCase):
         self.assertEqual([], unpackaged(find_test_folders(ROOT / "scripts"), starts, ROOT))
 
 
+COMPLEXITY_RE = re.compile(r"scripts/complexity/check\.py[ \t]+([^\n]+)")
+
+
+def complexity_paths(workflow_text):
+    """The paths the workflow hands to the complexity check, as `scripts/<package>` strings."""
+    match = COMPLEXITY_RE.search(workflow_text)
+    return match.group(1).split() if match else []
+
+
+def unchecked_packages(scripts_dir, paths):
+    """Packages under scripts/ with Python code that the complexity check is not given."""
+    packages = {p.parent.relative_to(scripts_dir.parent).as_posix() for p in scripts_dir.glob("*/*.py")}
+    return sorted(packages - set(paths))
+
+
+class ComplexityCoverageHelperTests(unittest.TestCase):
+    def test_paths_are_read_from_the_check_command(self):
+        text = "run: python scripts/complexity/check.py scripts/a scripts/b\n  - next: step"
+        self.assertEqual(["scripts/a", "scripts/b"], complexity_paths(text))
+
+    def test_no_check_command_gives_no_paths(self):
+        self.assertEqual([], complexity_paths("run: python -m unittest"))
+
+    def test_package_missing_from_the_paths_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            (scripts / "a").mkdir(parents=True)
+            (scripts / "a" / "mod.py").write_text("", encoding="utf-8")
+            self.assertEqual(["scripts/a"], unchecked_packages(scripts, []))
+
+    def test_package_in_the_paths_is_not_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            (scripts / "a").mkdir(parents=True)
+            (scripts / "a" / "mod.py").write_text("", encoding="utf-8")
+            self.assertEqual([], unchecked_packages(scripts, ["scripts/a"]))
+
+    def test_folder_without_python_files_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            (scripts / "docs").mkdir(parents=True)
+            (scripts / "docs" / "note.md").write_text("", encoding="utf-8")
+            self.assertEqual([], unchecked_packages(scripts, []))
+
+
+class ComplexityCoverageTests(unittest.TestCase):
+    """Every template package under scripts/ is given to the complexity check (YD-70)."""
+
+    @template_only  # an onboarded project's own scripts/ folders are not the template's to list
+    def test_every_script_package_is_checked_by_ci(self):
+        text = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+        paths = complexity_paths(text)
+        self.assertTrue(paths)
+        self.assertEqual([], unchecked_packages(ROOT / "scripts", paths))
+
+
 class SentinelTests(unittest.TestCase):
     @template_only
     def test_committed_sentinel_names_yab(self):

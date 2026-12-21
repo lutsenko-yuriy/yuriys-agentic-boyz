@@ -18,7 +18,7 @@ import argparse
 import ast
 import sys
 from pathlib import Path
-from typing import List, NamedTuple, Sequence
+from typing import List, NamedTuple, Optional, Sequence
 
 MAX_LINES = 60
 MAX_BRANCHES = 30
@@ -26,6 +26,7 @@ MAX_BRANCHES = 30
 _BRANCH_NODES = (ast.If, ast.For, ast.While, ast.Try, ast.ExceptHandler, ast.BoolOp, ast.IfExp, ast.comprehension)
 _FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 SYNTAX_ERROR = "<syntax error>"
+NOT_UTF8 = "<not utf-8>"
 
 
 class Metrics(NamedTuple):
@@ -65,15 +66,18 @@ def violations(paths: Sequence[Path], max_lines: int = MAX_LINES, max_branches: 
         for path in _python_files(root):
             try:
                 metrics = function_metrics(path.read_text(encoding="utf-8"))
-            except SyntaxError as e:
-                found.append(Violation(path, SYNTAX_ERROR, e.lineno or 1, 0, 0))
+            except UnicodeDecodeError:
+                found.append(Violation(path, NOT_UTF8, 1, 0, 0))
+                continue
+            except (SyntaxError, ValueError) as e:  # before 3.12 a null byte raises ValueError
+                found.append(Violation(path, SYNTAX_ERROR, getattr(e, "lineno", None) or 1, 0, 0))
                 continue
             found.extend(Violation(path, m.name, m.lineno, m.lines, m.branches)
                          for m in metrics if m.lines > max_lines or m.branches > max_branches)
     return found
 
 
-def main(argv: Sequence[str] = None) -> int:
+def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paths", nargs="+", type=Path)
     parser.add_argument("--max-lines", type=int, default=MAX_LINES)
