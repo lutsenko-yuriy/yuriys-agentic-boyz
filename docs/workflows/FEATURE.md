@@ -39,7 +39,7 @@ behaviour beyond a literal value, it is not trivial — use the full workflow in
 ## Steps
 
 1. **Planning & setup gates** — work through in order; skip any that don't apply. If this scoping is expected to span multiple sessions/days, move the ticket to **Brief** first and back to Backlog/Todo once it's done, before step 1.5 moves it to In Progress:
-   1. **Sharpen the spec.** If the ticket lacks a clear spec (no explicit description of behaviour, interaction, or layout), or predates the `/brief` skill: run `/brief` first, before anything else below.
+   1. **Sharpen the spec.** Always run `/brief` before anything else below. No exceptions — even a well-described ticket may hide scope gaps that only the briefing dialog surfaces.
    2. **Analytics planning.** For features with user-visible screens or interactions: invoke `analyze` and wait for approval.
       ```
       Invoke the analyze skill for {{ISSUE_PREFIX}}-XX: <issue title>
