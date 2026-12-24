@@ -247,7 +247,7 @@ class ConfigAgreementTest(unittest.TestCase):
         self.assertEqual(onboard.RELEASE_KEYS, keys)
 
     def test_onboard_asks_release_questions_after_tools(self):
-        step = SKILL.read_text(encoding="utf-8").split("### 3.")[1].split("### 4.")[0]
+        step = SKILL.read_text(encoding="utf-8").split("### 4.")[1].split("### 5.")[0]
         self.assertLess(step.index("[tools]"), step.index("[release]"))
         for key in onboard.RELEASE_KEYS:
             self.assertIn("`%s`" % key, step)
@@ -282,7 +282,7 @@ class ConfigAgreementTest(unittest.TestCase):
         self.assertNotRegex(text, r"(?i)leave a key empty if")
 
     def test_calibrate_step_forbids_shell_and_fetching(self):
-        step = SKILL.read_text(encoding="utf-8").split("### 7.")[1].split("### 8.")[0]
+        step = SKILL.read_text(encoding="utf-8").split("### 8.")[1].split("### 9.")[0]
         self.assertRegex(step, r"(?i)do not run any shell")
         self.assertRegex(step, r"(?i)ask the user for the model ids")
 
@@ -290,6 +290,41 @@ class ConfigAgreementTest(unittest.TestCase):
         text = SKILL.read_text(encoding="utf-8")
         self.assertIn("skills/configure/calibrate/SKILL.md", text)
         self.assertTrue(CALIBRATE.is_file())
+
+
+class BriefStepTest(unittest.TestCase):
+    def brief_step(self):
+        text = SKILL.read_text(encoding="utf-8")
+        m = re.search(r"### \d+\. Project brief.*?(?=\n### \d+\.)", text, re.DOTALL)
+        self.assertIsNotNone(m, "Project brief step not found in SKILL.md")
+        return m.group(0)
+
+    def mark_step(self):
+        text = SKILL.read_text(encoding="utf-8")
+        m = re.search(r"### \d+\. Check, mark, orient(.*)", text, re.DOTALL)
+        self.assertIsNotNone(m, "Check, mark, orient step not found in SKILL.md")
+        return m.group(1)
+
+    def test_brief_step_exists(self):
+        self.assertRegex(SKILL.read_text(encoding="utf-8"), r"### \d+\. Project brief")
+
+    def test_brief_step_has_publication_check(self):
+        self.assertRegex(self.brief_step(), r"(?i)private|proprietary")
+
+    def test_brief_step_writes_product_spec(self):
+        self.assertIn("docs/PRODUCT_SPEC.md", self.brief_step())
+
+    def test_brief_step_writes_glossary(self):
+        self.assertIn("docs/GLOSSARY.md", self.brief_step())
+
+    def test_brief_step_lists_existing_tickets(self):
+        self.assertIn("gh issue list", self.brief_step())
+
+    def test_brief_step_proposes_backlog(self):
+        self.assertRegex(self.brief_step(), r"(?i)backlog|ticket")
+
+    def test_brief_docs_verified_before_mark(self):
+        self.assertRegex(self.mark_step(), r"(?i)PRODUCT_SPEC\.md|brief")
 
 
 class StepReferenceTest(unittest.TestCase):

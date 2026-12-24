@@ -25,7 +25,7 @@ This skill only reads the project and files issues. It never edits project files
 
 1. If `.yab-template` exists, this is the YAB template itself: say there is nothing to propose and stop.
 2. Resolve the target repo: `[sync].proposal_repo`, else `lutsenko-yuriy/yuriys-agentic-boyz`. If the value is not an `owner/repo` slug (`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`), say which value was rejected and stop; fix it in `skill_router.toml` first. Do this before reading any file, so a bad value never reaches `gh`.
-3. `gh auth status` must succeed. If it does not, say so and stop.
+3. `gh auth status` — if it succeeds, file issues via `gh` in step 7 as normal. If it fails, note that automatic filing is unavailable and offer a manual-filing fallback: proceed through steps 2–6 identically, then in step 7 output each approved draft as formatted text with the target repo's new-issue URL (`https://github.com/<proposal_repo>/issues/new`) so the user can paste and file in a browser.
 
 ## 2. Base tag
 
