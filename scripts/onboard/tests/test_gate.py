@@ -205,10 +205,10 @@ class WritePaths(Base):
     def test_all_write_tools_checked(self):
         for tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
             self.assertIsNone(self.write("docs/TECH_STACK.md", tool), tool)
-            self.assertEqual(self.write("docs/PRODUCT_SPEC.md", tool), "deny", tool)
+            self.assertEqual(self.write("docs/KNOWLEDGE.md", tool), "deny", tool)
 
     def test_other_paths_denied(self):
-        for rel in ("docs/PRODUCT_SPEC.md", "scripts/x.py", ".claude/settings.json", "docs/TECH_STACK.md.bak",
+        for rel in ("scripts/x.py", ".claude/settings.json", "docs/TECH_STACK.md.bak",
                     "docs/TECH_STACK.md/x", "docs/tech_stack.md", "docs/knowledge/notes/X-1.md"):
             self.assertEqual(self.write(rel), "deny", rel)
 
@@ -268,6 +268,8 @@ class WritePaths(Base):
         payload = pre(sub, "Write", {"file_path": "TECH_STACK.md"})
         self.assertIsNone(decision(run(payload)))
         payload = pre(sub, "Write", {"file_path": "PRODUCT_SPEC.md"})
+        self.assertIsNone(decision(run(payload)))
+        payload = pre(sub, "Write", {"file_path": "KNOWLEDGE.md"})
         self.assertEqual(decision(run(payload)), "deny")
 
 

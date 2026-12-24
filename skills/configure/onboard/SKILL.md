@@ -21,6 +21,8 @@ Only these files. Everything else is filled by `onboard.py apply`.
 - `docs/TECH_STACK.md`
 - `docs/CODE_STYLE.md`
 - `docs/CONSTRAINTS.md`
+- `docs/PRODUCT_SPEC.md`
+- `docs/GLOSSARY.md`
 - `docs/ARCHITECTURE.md`
 - `AGENTS.md`
 - `docs/MODEL_TIERS.md`
@@ -134,7 +136,25 @@ Run `apply`. It substitutes the `[project]` values everywhere (and `EXPERIMENT_T
 
 `apply` supplies every placeholder that has a `[project]` key. The one placeholder it never supplies is `CODE_STYLE` in `AGENTS.md`, which step 6 handles. If `unresolved` lists anything else, correct the value in `skill_router.toml` and re-run `apply`; values for `skills/shared/project-config.md` (test, version, QA fields) come from there too, so that file needs no hand edit.
 
-### 5. The three artifacts
+### 5. Project brief (optional)
+
+Ask the user whether they have a project brief to supply (requirements, MVP scope, features, glossary terms, open questions). If the user has already shared one in this session, treat it as the reply and skip the question.
+
+If no brief is supplied, skip to step 6.
+
+If a brief is supplied, work through the following sub-steps in order.
+
+**Publication check.** Scan the brief for items that may be private or proprietary: competitor analysis, pricing strategy, unreleased roadmap, personal data. Present what you flagged and ask the user to confirm what to exclude. Do not include excluded items in any file you write.
+
+**Write `docs/PRODUCT_SPEC.md`** using the brief. Map features and requirements to the template's Overview and Features sections. Mark each unresolved choice as `<!-- open: <question> -->`. Show the proposed content and wait for approval before writing.
+
+**Write `docs/GLOSSARY.md`** using the brief. Extract every domain term the brief introduces; propose a definition and optional code symbol for each; organise by domain area. Show the proposed table(s) and wait for approval before writing.
+
+Follow `@skills/configure/onboard/resources/artifact-guide.md` for inference and what a filled doc looks like.
+
+**Initial backlog proposal.** Run `gh issue list` to see open tickets. For each distinct feature or requirement in the brief, check whether an existing ticket already covers it. Build a list of proposed new tickets for uncovered gaps (title + one-sentence description), noting related existing tickets where relevant. Present the list and ask for approval; remember it for step 10.
+
+### 6. The three artifacts
 
 Follow `@skills/configure/onboard/resources/artifact-guide.md` for inference and for what a filled artifact looks like. For each of the three, show the user the proposed content and get a yes or corrections before writing:
 
@@ -144,22 +164,24 @@ Follow `@skills/configure/onboard/resources/artifact-guide.md` for inference and
 
 In all three, strip the `<!-- yab:template -->` marker line, every `<...>` token and the template's guidance comments. Every language in the TECH_STACK Languages table needs a Base standard entry in CODE_STYLE, with the language spelled identically (exact, case-sensitive). If no enforcer is configured for a language, say so instead of inventing one.
 
-### 6. Architecture and agent docs
+### 7. Architecture and agent docs
 
 - Edit `docs/ARCHITECTURE.md`: the real directory tree, layers and dependencies, taken from the repo, go in place of the guidance comments. Keep it short and factual.
 - If `README.md` is still the YAB template README (titled "Multi-Agent Project Template"), Write `README.md` for the project instead (`check` fails until you do): the name and description from `[project]`; "Running it" and "Testing" with the commands from TECH_STACK's Tooling section; a short "Architecture" paragraph pointing to `docs/ARCHITECTURE.md`; and "Working on this project with Claude Code": launch Claude Code from the repo root, run `/onboard` once per clone (a gate blocks most work until then), start with `/summarize`, and the issue tracker (`pm_project_url`). Keep the template's licence badge only if `keep_licence` is true. Any other README is the project's own: leave it.
 - Edit `AGENTS.md`: the Common Commands (`<test command>`, `<lint command>`, `<build command>`, `<install command>`) come from TECH_STACK's Tooling section, and a one-line summary of the Base standard takes the place of the `CODE_STYLE` placeholder line under "Code style".
 
-### 7. Model tiers
+### 8. Model tiers
 
 `/calibrate` is blocked while gated, so do its work here. Read `skills/configure/calibrate/SKILL.md` and execute its steps 1 to 5 inline against `available_models`: skip 5a (command stubs live outside the writable list) and 6. Edit `docs/MODEL_TIERS.md` only. Do not run any shell command or fetch anything from calibrate (its LM Studio model-id lookup is denied while gated): ask the user for the model ids. Tell the user to run `/calibrate` later if they want the command stubs re-routed to the chosen models.
 
-### 8. Per-machine settings (optional)
+### 9. Per-machine settings (optional)
 
 If the probe found tools the user will need (an interpreter path, a Flutter binary, an active communication style), offer to Write `CLAUDE.local.md` (gitignored; never put secrets in it). Skip if nothing applies.
 
-### 9. Check, mark, orient
+### 10. Check, mark, orient
 
-Run `check`. If `ok` is false, fix every error it lists (for untracked files with placeholders, Human step C in step 2) (and re-run `apply` if the config changed) until it is clean; surface warnings. Then run `mark`: it refuses unless `check` is clean, and forcing the marker is for the human only.
+Run `check`. If `ok` is false, fix every error it lists (for untracked files with placeholders, Human step C in step 2) (and re-run `apply` if the config changed) until it is clean; surface warnings. If `docs/PRODUCT_SPEC.md` or `docs/GLOSSARY.md` were written from a brief in step 5, verify they accurately reflect the supplied brief — compare key requirements, features, and terms — before accepting the check result. Then run `mark`: it refuses unless `check` is clean, and forcing the marker is for the human only.
+
+After `mark` succeeds, if a backlog proposal was approved in step 5, file each approved ticket in the PM tool now that the gate is lifted.
 
 Then give the one-screen orientation per `@skills/configure/onboard/resources/orientation.md`, offer one optional Q&A turn, and hand off: the next step is the `summarize` skill (`/summarize`). Remind the user to commit and push the onboarding result before collaborators clone. In the already-configured path of step 2 the orientation is all there is.

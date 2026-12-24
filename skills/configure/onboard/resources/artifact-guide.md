@@ -33,6 +33,26 @@ Name the published guide for each language with a link. List an enforcer (format
 | Python | PEP 8 | ruff, black, flake8 (`pyproject.toml`, `ruff.toml`, `.flake8`) |
 | Shell | Google Shell Style Guide | shellcheck (CI step or `.shellcheckrc`) |
 
+## Filling PRODUCT_SPEC.md from a brief
+
+When a brief is supplied in step 5, map it to the template structure:
+
+- **Overview**: one paragraph — what the product does and who uses it.
+- **Features**: one `### Feature N — <name>` section per distinct feature. Under each, list must-have behaviour as "The user must be able to..." and optional behaviour as "The user can optionally...".
+- **Open questions**: wherever the brief left a choice unresolved, place `<!-- open: <question> -->` inline after the relevant line. Do not invent resolutions.
+
+Exclude any content the user marked as private in the publication check.
+
+## Filling GLOSSARY.md from a brief
+
+When a brief is supplied in step 5, extract every domain-specific term:
+
+- Organise terms into tables by domain area (e.g. "Core concepts", "Roles", "States").
+- For each term: a one-sentence definition and, if the brief names or implies a code symbol, note it in the "Code symbol" column; otherwise leave the column blank.
+- Record any "known aliases to avoid" the brief mentions.
+
+One table per domain area; use the template's format.
+
 ## Filling the files
 
 - `docs/TECH_STACK.md`: keep the section and table shapes of the template. The first column of the Languages table is the language name alone (`Dart`, not `Dart 3`); put the version in the second column.
