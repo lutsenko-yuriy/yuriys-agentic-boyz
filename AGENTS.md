@@ -2,6 +2,18 @@
 
 This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, OpenCode, etc.) working with code in this repository.
 
+## Skill invocation
+
+Skills live in `skills/`. Each has a `SKILL.md` — read it and execute it inline.
+
+- **Claude Code:** run `/skill-name` (each `.claude/commands/` stub reads the matching SKILL.md).
+- **All other agents (Codex, Cursor, OpenCode, …):** `Read skills/<category>/<name>/SKILL.md`, then execute it step by step.
+
+**When a step is blocked** (sandbox permission denied, missing tool, missing credentials):
+1. Record which step you reached and what was already completed.
+2. Show the exact command the user must run, labelled "Run in a separate terminal:", then wait for "done" before continuing.
+3. Never skip the step or proceed to the next one until the user confirms completion.
+
 ## Project Overview
 
 {{PROJECT_NAME}} — {{PROJECT_DESCRIPTION}}
@@ -30,6 +42,7 @@ Full product specifications: docs/PRODUCT_SPEC.md
 | docs/workflows/RESEARCH.md | Step-by-step workflow for research-only tickets — alternatives survey, constraint evaluation, debrief |
 | docs/workflows/POSTMORTEM.md | Post-fix root-cause investigation workflow — reconstructing when/why a shipped bug was introduced, after `TROUBLESHOOT.md` produced the fix |
 | docs/workflows/MULTI_WU.md | Multi-WU ticket appendix to `FEATURE.md` — WU-splitting guidelines, pre-implementation WU types, branch/PR-per-WU rules, WU cycle |
+| docs/workflows/CODEX.md | Reproducible walkthrough for non-Claude-Code agents — onboarding and ticket handoff scenarios, sandbox-blocked steps, verification checklist |
 | CLAUDE.local.md | Local machine settings (binary paths, MCP auth, model tier mappings) — not committed |
 | skills/configure/onboard/SKILL.md | First-session onboarding: project config, tech stack, code style and constraints, first model mapping, then the onboarded marker; orientation for later clones |
 | skills/configure/calibrate/SKILL.md | Re-map models to tiers when the available models change (the first mapping happens in `/onboard`) |

@@ -26,9 +26,12 @@ Release (whenever you choose)
 **Requires:** `git` and `python3` (3.11+ for onboarding's `check`/`apply`/`mark`), plus an authenticated `gh` if you use GitHub. Without `python3` the gate denies every tool call, and `/onboard` cannot fix that.
 
 1. Click **Use this template** on GitHub, then clone your new repo.
-2. Open Claude Code **from the repo root**, then run `/onboard`.
+2. **Claude Code** — open from the repo root, then run `/onboard`.
+   **Other agents (Codex, Cursor, OpenCode, …)** — say: "Read `skills/configure/onboard/SKILL.md` and execute it."
 
 > **Launch from the repo root.** Claude Code reads the project `.claude/settings.json` only from the directory it starts in. Started from a subdirectory, the gate hooks do not load and the gate does not run.
+
+> **Other agents:** skill invocation is explained in `AGENTS.md` → "Skill invocation". A step-by-step walkthrough (including what to do when the sandbox blocks a command) is in `docs/workflows/CODEX.md`.
 
 ## Onboarding
 
