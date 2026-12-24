@@ -247,7 +247,7 @@ class ConfigAgreementTest(unittest.TestCase):
         self.assertEqual(onboard.RELEASE_KEYS, keys)
 
     def test_onboard_asks_release_questions_after_tools(self):
-        step = SKILL.read_text(encoding="utf-8").split("### 3.")[1].split("### 4.")[0]
+        step = SKILL.read_text(encoding="utf-8").split("### 4.")[1].split("### 5.")[0]
         self.assertLess(step.index("[tools]"), step.index("[release]"))
         for key in onboard.RELEASE_KEYS:
             self.assertIn("`%s`" % key, step)
