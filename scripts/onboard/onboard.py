@@ -236,6 +236,20 @@ def _strip_comments(text: str) -> str:
     return re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
 
 
+def _fresh_changelog(text: str) -> str:
+    """Strip [Unreleased] entries and release sections for a new project; keep header + footer comment."""
+    separator = "\n---\n"
+    sep_pos = text.find(separator)
+    if sep_pos == -1:
+        return text
+    head = text[:sep_pos + len(separator)]
+    tail = text[sep_pos + len(separator):]
+    comment_start = tail.find("\n<!--")
+    if comment_start == -1:
+        return head
+    return head + tail[comment_start:]
+
+
 def _template_readme(root: Path) -> bool:
     try:
         text = _read_regular(root / "README.md")
@@ -770,6 +784,12 @@ def apply(root: Path) -> Dict[str, Any]:
     sentinel = root / ".yab-template"
     sentinel_deleted = os.path.lexists(sentinel) and not sentinel.is_dir()
     edits, unresolved = _plan_edits(root, values)
+    if sentinel_deleted:
+        changelog_path = root / CHANGELOG
+        if changelog_path.is_file():
+            fresh = _fresh_changelog(changelog_path.read_text(encoding="utf-8"))
+            if fresh != changelog_path.read_text(encoding="utf-8"):
+                edits[CHANGELOG] = fresh
     for rel, text in edits.items():
         _write_atomic(root / rel, text)
     if mcp == "":
