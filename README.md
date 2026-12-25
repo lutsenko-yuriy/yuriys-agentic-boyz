@@ -26,7 +26,8 @@ Release (whenever you choose)
 **Requires:** `git` and `python3` (3.11+ for onboarding's `check`/`apply`/`mark`), plus an authenticated `gh` if you use GitHub. Without `python3` the gate denies every tool call, and `/onboard` cannot fix that.
 
 1. Click **Use this template** on GitHub, then clone your new repo.
-2. Open Claude Code **from the repo root**, then run `/onboard`.
+2. **Claude Code** — open from the repo root, then run `/onboard`.
+   **Other agents (Codex, Cursor, OpenCode, …)** — say: `Read skills/configure/onboard/SKILL.md, then execute it.`
 
 > **Launch from the repo root.** Claude Code reads the project `.claude/settings.json` only from the directory it starts in. Started from a subdirectory, the gate hooks do not load and the gate does not run.
 
@@ -59,7 +60,7 @@ The gate blocks these for the agent, so `/onboard` prints a ready-to-paste comma
 
 `mark` writes `yab/onboarded` inside the clone's git common dir (`git rev-parse --git-common-dir`). It is per clone and never committed, so each collaborator runs `/onboard` once; in an already-configured repo it only gives a short orientation and marks. Worktrees of one clone share it. Once present, the gate steps aside.
 
-After onboarding, commit and push the result before collaborators clone; otherwise their `/onboard` runs the full configuration again. Then start with `/summarize`.
+After onboarding, commit and push the result before collaborators clone; otherwise their `/onboard` runs the full configuration again. Then use the `summarize` skill (`/summarize` in Claude Code; `Read skills/manage/summarize/SKILL.md, then execute it.` in other agents).
 
 ## What's included
 

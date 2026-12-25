@@ -2,6 +2,15 @@
 
 This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, OpenCode, etc.) working with code in this repository.
 
+## Invoking skills
+
+Skills live in `skills/`. To invoke one:
+
+- **Claude Code** — run `/skill-name` (the `.claude/commands/` stubs load the matching SKILL.md).
+- **All other agents** — read the SKILL.md directly and execute it inline: `Read skills/<category>/<name>/SKILL.md, then execute it.`
+
+Wherever this file says "invoke the X skill", that means `/X` in Claude Code or `Read skills/.../X/SKILL.md, then execute it.` in any other agent.
+
 ## Project Overview
 
 {{PROJECT_NAME}} — {{PROJECT_DESCRIPTION}}
@@ -91,7 +100,7 @@ At the beginning of every new session, before doing anything else:
 
 ## Workflow
 
-@docs/workflows/FEATURE.md
+Read `docs/workflows/FEATURE.md` and follow it for all feature development.
 
 Reactive work (bugs, CI failures, regressions, infrastructure breakage) uses
 `docs/workflows/TROUBLESHOOT.md` instead of the above. Research-only tickets use
