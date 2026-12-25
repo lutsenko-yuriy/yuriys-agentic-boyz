@@ -494,6 +494,33 @@ class TemplateFlowTest(unittest.TestCase):
             self.assertFalse((root / ".yab-template").exists())
             self.assertFalse(any(".yab-template" in e for e in onboard.check(root)["errors"]))
 
+    def test_fresh_changelog_strips_unreleased_entries(self):
+        text = "# Changelog\n\n---\n\n## [Unreleased]\n- entry\n\n<!-- comment -->\n"
+        result = onboard._fresh_changelog(text)
+        self.assertNotIn("## [Unreleased]", result)
+        self.assertIn("<!-- comment -->", result)
+
+    def test_fresh_changelog_already_clean_is_unchanged(self):
+        text = "# Changelog\n\n---\n\n<!-- comment -->\n"
+        result = onboard._fresh_changelog(text)
+        self.assertEqual(text, result)
+
+    def test_fresh_changelog_strips_versioned_release_sections(self):
+        text = "# Changelog\n\n---\n\n## [1.0.0] — 2026-01-01\n- entry\n\n<!-- comment -->\n"
+        result = onboard._fresh_changelog(text)
+        self.assertNotIn("## [1.0.0]", result)
+        self.assertIn("<!-- comment -->", result)
+
+    def test_fresh_changelog_preserves_blank_line_before_footer_comment(self):
+        text = "# Changelog\n\n---\n\n## [Unreleased]\n- entry\n\n<!-- footer -->\n"
+        result = onboard._fresh_changelog(text)
+        self.assertIn("\n\n<!-- footer -->", result)
+
+    def test_fresh_changelog_no_separator_returns_unchanged(self):
+        text = "# Changelog\nno separator here\n"
+        result = onboard._fresh_changelog(text)
+        self.assertEqual(text, result)
+
     @template_only
     def test_new_project_gets_an_empty_changelog_and_must_replace_the_readme(self):
         # Template-only: YAB ships an empty CHANGELOG; an onboarded project's CHANGELOG and README are its own.

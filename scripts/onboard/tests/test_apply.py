@@ -661,14 +661,24 @@ class LicenceAndSentinelTests(unittest.TestCase):
                 self.assertEqual(code, 0, err)
                 self.assertFalse(exists[".yab-template"])
 
-    def test_changelog_left_alone_with_the_sentinel(self):
-        text = "# Changelog\n\n---\n\n## [Unreleased]\n- #1: a (PR #2) [meta]\n\n---\n\n<!-- footer -->\n"
+    def test_changelog_reset_on_fresh_onboard_with_sentinel(self):
+        text = "# Changelog\n\n---\n\n## [Unreleased]\n- #1: a (PR #2) [meta]\n\n<!-- footer -->\n"
         with tempfile.TemporaryDirectory() as tmp:
             root = make_repo(tmp, {"skill_router.toml": toml_text("github"), ".yab-template": YAB_SENTINEL,
                                    "docs/CHANGELOG.md": text})
             code, out, err = run_apply(root, "--root", str(root))
             self.assertEqual(code, 0, err)
-            self.assertNotIn("changelog_reset", json.loads(out))
+            result = (root / "docs/CHANGELOG.md").read_text()
+            self.assertNotIn("## [Unreleased]", result)
+            self.assertIn("<!-- footer -->", result)
+
+    def test_changelog_left_alone_without_sentinel(self):
+        text = "# Changelog\n\n---\n\n## [Unreleased]\n- #1: a (PR #2) [meta]\n\n<!-- footer -->\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(tmp, {"skill_router.toml": toml_text("github"),
+                                   "docs/CHANGELOG.md": text})
+            code, out, err = run_apply(root, "--root", str(root))
+            self.assertEqual(code, 0, err)
             self.assertEqual((root / "docs/CHANGELOG.md").read_bytes(), text.encode())
 
     def test_no_sentinel_is_fine(self):

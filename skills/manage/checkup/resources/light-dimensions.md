@@ -16,7 +16,11 @@ Review the project's integration/end-to-end test suite: do scenarios still map t
 
 ## 3. Glossary/naming drift
 
-If the project maintains a canonical-terms glossary (e.g. `docs/GLOSSARY.md`), diff its terms and known aliases against current code identifiers and UI strings; flag code terms absent from the glossary and aliases that crept back in. Skip this dimension if the project has no such glossary.
+Two checks, run both:
+
+**Project glossary (`docs/GLOSSARY.md`):** if it exists and has terms, diff its terms and known aliases against current code identifiers and UI strings; flag code terms absent from the glossary and aliases that crept back in. Skip if the project has no glossary or the glossary is empty.
+
+**Workflow vocabulary (`docs/VOCABULARY.md`):** if it exists, read its "Avoid → use" table and grep `docs/workflows/`, `skills/`, and `AGENTS.md` for any term in the Avoid column; flag each hit with its file and line. Skip if the file is absent.
 
 *Grounding: DDD ubiquitous-language drift is expected as implementation solidifies — the glossary needs periodic review, not a one-time write ([Fowler: Ubiquitous Language](https://martinfowler.com/bliki/UbiquitousLanguage.html)).*
 
