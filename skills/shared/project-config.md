@@ -28,6 +28,7 @@ How `/prepare-release` publishes a release, recorded by `/onboard` in `skill_rou
 |---|---|
 | `[release].job` | One shell command that starts the release job after the `vX.Y.Z` tag is pushed, with `{version}` (`X.Y.Z`) and `{tag}` (`vX.Y.Z`) substituted, e.g. `gh workflow run release.yml -f tag={tag}`. `none`: no job; publishing is up to the user. |
 | `[release].version_gates` | Where the project records the minimum app version each feature flag needs, as a file and symbol, e.g. `lib/config/flags.dart (Flags.releaseVersions)`. `none`: the project keeps no gates. |
+| `[release].dev_sync_tags` | `true`: after pushing `vX.Y.Z`, `/prepare-release` also pushes the next `dev-sync-N` tag (incrementing the highest existing one) pointing at the same release commit. For YAB template repos only — adopter projects leave this unset. |
 
 A missing `[release]` table (onboarded before these were recorded) or an empty value means "not recorded", which differs from `[tools]`: there is no command to assume. `/prepare-release` then stops after the tag and says publishing is up to the user, and when flagged lines are selected it asks for the gate location or an explicit "proceed without gates". `version_gates = none` with flagged lines selected gets the same risk warning in the release summary.
 

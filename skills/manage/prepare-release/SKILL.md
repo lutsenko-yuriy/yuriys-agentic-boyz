@@ -101,8 +101,9 @@ Ask: say "go" to release, or change anything above. Re-show the summary after ev
 ## 8. Tag and release job
 
 1. `git tag -a vX.Y.Z -m "vX.Y.Z" <release commit>`, then `git push origin vX.Y.Z`. The tag is always on the commit that contains the release heading.
-2. `[release].job` is a command: run it with `{version}` → `X.Y.Z` and `{tag}` → `vX.Y.Z`, and report its output (run URL if it prints one). If it fails, report the error; the tag stays, and the user can rerun the command.
-3. `[release].job` is `none` or not recorded: say "Tagged vX.Y.Z; publishing is up to you." The job reads the release notes with `python3 scripts/changelog/changelog.py notes docs/CHANGELOG.md X.Y.Z` from the tagged commit.
+2. If `[release].dev_sync_tags = true`: find the highest existing `dev-sync-N` tag with `git tag --list 'dev-sync-*' | sort -V | tail -1`, increment N by 1, push `git tag dev-sync-(N+1) <release commit>` then `git push origin dev-sync-(N+1)`. This keeps the sync bookmark in lock-step with the release. If no `dev-sync-*` tag exists yet, start at `dev-sync-1`.
+3. `[release].job` is a command: run it with `{version}` → `X.Y.Z` and `{tag}` → `vX.Y.Z`, and report its output (run URL if it prints one). If it fails, report the error; the tag stays, and the user can rerun the command.
+4. `[release].job` is `none` or not recorded: say "Tagged vX.Y.Z; publishing is up to you." The job reads the release notes with `python3 scripts/changelog/changelog.py notes docs/CHANGELOG.md X.Y.Z` from the tagged commit.
 
 ## 9. Switch flags on
 

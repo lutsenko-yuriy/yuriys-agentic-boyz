@@ -95,7 +95,8 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(cfg["providers"]["pm"], "")
         self.assertNotIn("experiment_tool", project)
         self.assertEqual(cfg["tools"], {key: "" for key in onboard.TOOL_KEYS})
-        self.assertEqual(cfg["release"], {key: "" for key in onboard.RELEASE_KEYS})
+        release = cfg["release"]
+        self.assertEqual({k: release[k] for k in onboard.RELEASE_KEYS}, {key: "" for key in onboard.RELEASE_KEYS})
         self.assertEqual(cfg["sync"], {
             "upstream": "lutsenko-yuriy/yuriys-agentic-boyz", "never_sync": [], "ai_resolve": [],
             "proposal_repo": "lutsenko-yuriy/yuriys-agentic-boyz", "hints": True,

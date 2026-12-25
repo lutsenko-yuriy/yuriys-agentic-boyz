@@ -46,8 +46,10 @@ feature_flags = ""
 # How /prepare-release publishes (skills/shared/project-config.md, "Release"). Empty in the template; /onboard fills it in.
 # job: one shell command that starts the release job; {version} and {tag} are substituted. Or "none".
 # version_gates: where the project records which version a feature flag needs, as "<file> (<symbol>)". Or "none".
+# dev_sync_tags: true — /prepare-release also pushes the next dev-sync-N tag alongside vX.Y.Z (YAB template only).
 job = ""
 version_gates = ""
+dev_sync_tags = true
 
 [sync]
 # How /sync-yab and /propose-yab treat upstream YAB (skills/shared/project-config.md, "Sync"). All keys are optional;

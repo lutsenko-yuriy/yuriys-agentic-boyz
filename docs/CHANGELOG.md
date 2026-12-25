@@ -6,8 +6,6 @@ A record of all versioned releases. For planned work and known issues, see @docs
 
 ---
 
-## [Unreleased]
-
 <!-- Format examples, indented so they are not real headings. /ship appends one line per merged PR under the
      single ## [Unreleased] heading at the top (outside this comment; created after the first --- if absent):
 
