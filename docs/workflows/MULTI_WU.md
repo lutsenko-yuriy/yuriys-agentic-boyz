@@ -41,7 +41,7 @@ Every WU's line goes under the `## [Unreleased]` heading at the top of `docs/CHA
 
 For each WU in sequence:
 1. Create a fresh branch from the latest `origin/main` using the branch name from the plan table.
-2. Follow `FEATURE.md` steps 2–11 (UI tests, TDD cycles, validate, format, PR/MR, review loop). The full review loop (step 10) — review, audit, coverage, and user sign-off — is mandatory for every WU PR/MR without exception.
+2. Follow `FEATURE.md` steps 2–11 (UI tests, TDD cycles, validate, format, PR/MR, review round). The full review round (step 10) — review, audit, coverage, and user sign-off — is mandatory for every WU PR/MR without exception.
 3. **If this is the final WU** (the one that completes the ticket): invoke `debrief` now (`FEATURE.md` step 12), before shipping — the same order as the single-WU flow. **This inverts the habit built up over every prior intermediate WU**, which merge immediately on approval with no debrief step at all — nothing about the merge action itself flags that the final WU is different, so check explicitly which WU this is before merging. **If this is an intermediate WU**: skip debrief; it runs exactly once, at the final WU.
    - **If a new WU gets added mid-ticket** (a scope addition discovered during review, not part of the original plan table): immediately update every place that names the "final WU" — the ticket's knowledge-base note and any PM comment framing an earlier WU as final — in the same action that adds the new WU. Do not defer this correction to the next merge-pr/debrief; a stale "final WU" marker is what causes ordering confusion and premature-completion mistakes.
 4. Invoke `merge-pr` (`FEATURE.md` step 13).

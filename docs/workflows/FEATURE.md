@@ -29,7 +29,7 @@ workflow above:
 2. Change made directly on a feature branch — skip `analyze`/`plan`/`draft-scenarios`,
    same as any change with no user-facing flow.
 3. PR/MR opened.
-4. `/debrief` — skip the review loop (step 10) entirely; a trivial diff doesn't carry
+4. `/debrief` — skip the review round (step 10) entirely; a trivial diff doesn't carry
    architectural or runtime risk worth two review passes.
 5. Merge via `/merge-pr`.
 
@@ -106,17 +106,17 @@ behaviour beyond a literal value, it is not trivial — use the full workflow in
    - Open a PR/MR.
    - Move the ticket to **In Review**.
    - Inform the user of the PR/MR URL and open it in the browser.
-   - The review loop (step 10) starts automatically once the PR/MR is open, unless the user says otherwise beforehand.
-10. **Review loop** — starts automatically once the PR/MR is open (see step 9), unless the user asked to hold; repeat until the user explicitly approves:
-    0. **Before starting:** smoke-test the change on your own initiative — confirm it builds/boots, then exercise the specific flow the PR/MR touches. Report the result, then proceed into the loop.
+   - The review round (step 10) starts automatically once the PR/MR is open, unless the user says otherwise beforehand.
+10. **Review round** — starts automatically once the PR/MR is open (see step 9), unless the user asked to hold; repeat until the user explicitly approves:
+    0. **Before starting:** smoke-test the change on your own initiative — confirm it builds/boots, then exercise the specific flow the PR/MR touches. Report the result, then proceed.
     1. Wait for the review skills (`review`, `audit`), any coverage report, and the user to finish leaving comments.
        - **Immediately after invoking each routed skill, confirm its subagent actually spawned** before moving on to anything else. A skill's routing message is an instruction to act on, not content to just read — treat it the same way you'd treat a TODO you haven't checked off.
     2. For each comment: either fix it in a new commit and push, or post a one-sentence explanation of why the fix will not be implemented, threaded under the original comment.
     3. Check any patch-coverage report. If coverage is below the project threshold, add tests for the uncovered lines where reasonable — skip lines that require disproportionate test infrastructure. Explain skipped lines in a PR/MR comment.
     4. If the cumulative changes since the last review pass are non-trivial (new files, logic changes, interface changes), re-invoke both review skills and return to step 10.1.
     5. Minor fixes (typos, cosmetic, comment wording) do not require a re-review pass.
-    6. If this repo has a slower CI suite (integration/E2E) separate from unit tests, dispatch it and confirm it passes before the loop can close, in addition to any local run. A failure in a scenario this PR/MR's own scope must keep green: keep fixing and re-dispatching until it passes. A failure in a scenario **outside** this PR/MR's scope: re-dispatch up to 3 times; if still red on the 3rd attempt, stop and flag it to the user as flakiness to track separately.
-    7. The loop ends only when the user explicitly approves ("LGTM", "looks good", "approved", etc.) and any required CI dispatch (step 10.6, when applicable) has passed.
+    6. If this repo has a slower CI suite (integration/E2E) separate from unit tests, dispatch it and confirm it passes before the round can close, in addition to any local run. A failure in a scenario this PR/MR's own scope must keep green: keep fixing and re-dispatching until it passes. A failure in a scenario **outside** this PR/MR's scope: re-dispatch up to 3 times; if still red on the 3rd attempt, stop and flag it to the user as flakiness to track separately.
+    7. The round ends only when the user explicitly approves ("LGTM", "looks good", "approved", etc.) and any required CI dispatch (step 10.6, when applicable) has passed.
 11. Remind the user to compact context after each commit to keep the conversation lean.
 12. When the user approves the PR/MR, invoke `debrief` on the current feature branch to capture the retrospective before merging:
     ```
